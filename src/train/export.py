@@ -1,0 +1,40 @@
+"""Save a trained policy as plain numpy arrays, so the demo and final scoring need no torch.
+
+  python -m src.train.export runs/m4/cue/policy.pt --out runs/m4/ollie_policy.npz
+"""
+
+import argparse
+
+import numpy as np
+import torch
+
+from .body import Body
+from .nets import HIST, grow
+from .ref import Ref
+from .task import OBS
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("policy")
+    parser.add_argument("--out", required=True)
+    parser.add_argument("--starts", type=int, default=400, help="recorded starting states to include")
+    a = parser.parse_args()
+    file = torch.load(a.policy, map_location="cpu", weights_only=False)
+    body = Body()
+    ref, w = Ref(file["ref"], body), grow(file["policy"], OBS)
+    starts = [ref.start(0, np.random.default_rng(90_000 + i), 1.) for i in range(a.starts)]
+    q, v, _ = ref.start(0, np.random.default_rng(0), 0.)
+    goal = ref.goal.numpy()
+    # The instructions stay constant while riding. Wait on the third frame, and jump to the last constant one on the cue.
+    wait, hold = 2, 2
+    while abs(goal[hold + 1] - goal[wait]).max() < 1e-3:
+        hold += 1
+    np.savez_compressed(a.out, goal=goal, act=ref.act.numpy(), q0=body.q0.numpy(), alpha=body.alpha.numpy(), lo=body.lo.numpy(), hi=body.hi.numpy(),
+                        hist=HIST, wait=wait, hold=hold, pop=ref.pop, land=ref.land, start_q=q, start_v=v, starts_q=np.array([s[0] for s in starts]),
+                        starts_v=np.array([s[1] for s in starts]), iteration=file["iteration"], **{f"w.{k}": x.numpy() for k, x in w.items()})
+    print(f"{a.out}: {len(goal)} frames, pops {(ref.pop - hold) * .02:.2f} s after the cue, {a.starts} recorded starts")
+
+
+if __name__ == "__main__":
+    main()
