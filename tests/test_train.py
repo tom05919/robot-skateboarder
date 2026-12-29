@@ -194,6 +194,9 @@ class TrainTests(unittest.TestCase):
         args = (r.act[(f - 1).clamp(min=0)], r.act[(f - 2).clamp(min=0)])
         self.assertGreater(t.reward(r.S, r.on, f, *args).min() / STEP, .8)
         self.assertFalse(t.over(r.S, r.on, f).any())
+        s = r.S.map(lambda x: x.clone().requires_grad_())  # Exactly on course is where a square root can fail.
+        t.fading(s, r.on, f).sum().backward()
+        self.assertTrue(all(torch.isfinite(x.grad).all() for x in s if x.grad is not None))
         late = (f - 1).clamp(min=0)
         self.assertFalse(t.over(r.S.map(lambda x: x[late]), r.on[late], f).any())
         still = r.S.map(lambda x: x[0].expand_as(x))  # A board that never turns is lost.

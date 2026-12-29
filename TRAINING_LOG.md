@@ -37,6 +37,8 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 19 | `tre_scratch` | 17:10 | Adroit | up to 95 min | **First tre flip training.** Everything from scratch. World model learns alone for 700 iterations, and 35% of robots also make large, varied leg changes | Running |
 | 20 | `tre_from_ollie` | 17:10 | Adroit | up to 95 min | Same, but the policy starts from the end of run 18, which can already ride | Running |
 
+Runs 19 and 20 paused at about iteration 1,410, after 15 minutes. Most of their policy updates since iteration 700 had been lost to invalid gradients: the check for how far the board is off course took the square root of a number that rounding can push just below zero. Fixed, tested, and both resumed from where they stopped.
+
 The owner approved the tre flip motion on 2026-12-29 before run 19 started. It is saved in `assets/tre_plan.npz`, and `python -m src.tre_plan` replays it through the scorer.
 
 ## Tre flip, before any training
@@ -219,3 +221,10 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | plant_a | 7479 | 4/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007479.mp4` |
 | plant_a | 7567 | 5/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_007567.mp4` |
 | plant_b | 4674 | 9/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004674.mp4` |
+| tre_scratch | 586 | 0/10 | 0/10 | 4/10 | 0.1 cm | fell | `tre_scratch_000586.mp4` |
+| tre_from_ollie | 581 | 0/10 | 0/10 | 2/10 | 0.4 cm | fell | `tre_from_ollie_000581.mp4` |
+| tre_scratch | 983 | 0/10 | 0/10 | 8/10 | 14.0 cm | fell | `tre_scratch_000983.mp4` |
+| tre_from_ollie | 986 | 0/10 | 0/10 | 10/10 | 22.0 cm | fell | `tre_from_ollie_000986.mp4` |
+| tre_scratch | 1392 | 0/10 | 0/10 | 10/10 | 21.7 cm | fell | `tre_scratch_001392.mp4` |
+| tre_scratch | 1416 | 0/10 | 0/10 | 10/10 | 21.6 cm | fell | `tre_scratch_001416.mp4` |
+| tre_from_ollie | 1403 | 0/10 | 0/10 | 10/10 | 25.8 cm | fell | `tre_from_ollie_001403.mp4` |

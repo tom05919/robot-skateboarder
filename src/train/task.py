@@ -127,7 +127,7 @@ class Task:
         g = self.ref.S
         if self.ref.turns:  # Compare the whole rotation with the reference, and feet only while they belong on the deck.
             reach = reach * (self.ref.trust[f] > .5)
-            off = torch.sqrt(gap2(s.bR, g.bR[f]) + 1e-8)
+            off = torch.sqrt(gap2(s.bR, g.bR[f]).clamp(min=0) + 1e-6)  # Rounding can make a zero gap slightly negative.
             over, round_ = (off - 1.4) / .1, (off - 1.4) / .1
         else:
             over, round_ = (.2 - s.bR[..., 2, 2]) / .04, (gap2(heading(s.bR), heading(g.bR[f])) - .75) / .1
