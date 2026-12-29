@@ -1,0 +1,221 @@
+# Training log
+
+Every training run so far, failed ones included. Short engineering tests of a few iterations are left out. Runs 1 to 12 were logged afterwards from saved logs and policies.
+
+**How to read it**
+
+- An **iteration** is one policy update. A run that says "from X" began with X's networks.
+- **Landed** uses the independent scorer in `src/events.py`: tail strike, airtime, both feet back on, one second of riding away. Runs 1 to 3 only practised riding, so they cannot score.
+- **Never fell** is stricter. It counts attempts still on the board when the recording ends.
+- **Shake** is how fast the joints move in the last second, in rad/s, when the robot should be standing still. Lower is better.
+- Clips are in `runs/progress/`, which is not in Git. Every clip shows the same starting position, so they can be compared directly.
+
+## Runs
+
+Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 96 simulated robots. "Adroit" means part of an A100 with 1,024.
+
+| # | Run | Started | Where | Length | Goal | What happened |
+| --- | --- | --- | --- | --- | --- | --- |
+| 1 | `ride_wm` | 03:04 | Mac | 237 it, 8 min | Just ride. World model | Stopped early to fix how the saved policy is averaged |
+| 2 | `ride_ppo` | 03:09 | Mac | 218 it, 11 min | Just ride. PPO, the fallback method | Learned to ride for about 2 s. Not needed later |
+| 3 | `ride2` | 03:12 | Mac | 363 it, 14 min | Run 1 again with the fix | Stayed on for all 10 test starts at iterations 130 and 222, then got worse (4 of 10 at the end) |
+| 4 | `ollie1` | 03:14 | Mac | 311 it, 13 min | Easy ollie, from scratch | Struck the tail and lifted the nose, but never left the ground. The reward paid for a raised nose |
+| 5 | `ollie2` | 03:27 | Mac | 118 it, 5 min | From 4. Reward now needs air under the whole board | First air |
+| 6 | `ollie3` | 03:32 | Mac | 193 it, 8 min | From 5. Bonus for a tail strike on time | First landings. Often fell soon after |
+| 7 | `mac_long` | 03:40 | Mac | 185 it, 24 min | From 6. Three more seconds of riding away | Got worse, then recovered. Too slow, so training moved to Adroit |
+| 8 | `big_easy` | 03:44 | Adroit | 740 it, 16 min | Easy ollie from scratch, larger networks | Learned nothing. A compiler bug made every policy update invalid |
+| 9 | `small_easy` | 03:59 | Adroit | 769 it, 16 min | From 6. Bug fixed | Landed 10 of 10 by the end, but turned 20 to 40 degrees |
+| 10 | `full_a` | 04:03 | Adroit | 1,315 it, 24 min | From 9. Full-height ollie | Landed 10 of 10 at full height, still turning. The shake settled in here: none at iteration 712, strong from 946 on |
+| 11 | `straight` | 04:15 | Adroit | 3,038 it, 60 min | From 10. Senses its own heading, and turning costs more | Rode away straight |
+| 12 | `cue` | 04:28 | Adroit | 2,560 it, 49 min | From 11. Waits for a cue, rougher starts | First demo policy (iteration 2282). 100/100 normal and 99/100 disturbed starts. Shakes |
+| 13 | `calm_mac` | 13:54 | Mac | 30 it, 3 min | From 12. Commands that change quickly cost 10x more while riding | Failed. Forgot how to balance within 10 iterations. Too few robots, and the optimizer restarted cold |
+| 14 | `calm_05` | 13:58 | Adroit | 120+ it, 5 min | From 12 with its optimizer state. Same 10x penalty | Failed. Invalid gradients from the first check, so it drifted instead of learning. Cause not found |
+| 15 | `calm_20` | 13:58 | Adroit | 2,932 it, 40 min | From 12 with its optimizer state. Penalty 40x | Shake gone by iteration 2870. After 3107 the front foot began to bounce for 30 to 40 ms after landing, so scored landings fell from 10 to as low as 0 of 10. It never fell off |
+| 16 | `calm_05b` | 14:03 | Adroit | 2,844 it, 40 min | Run 14 again, unchanged | Shake gone by iteration 4247. Shook while waiting for the cue, which the 10-start test did not measure then. Landings slipped to 7 to 9 of 10 late in the run |
+| 17 | `plant_a` | 14:47 | Adroit | 2,075 it, 30 min | From the end of 15, to repair the bounce. A foot that lifts when it should be planted now costs reward | Failed. Stuck at 1 to 9 of 20 landings |
+| 18 | `plant_b` | 14:47 | Adroit | 2,114 it, 30 min | From 12, with the 40x penalty and the planted-foot cost | **Current demo policy** (iteration 2874). Calm, 197/200 normal and 193/200 disturbed starts. Landings slipped to about 10 of 20 later in the run |
+| 19 | `tre_scratch` | 17:10 | Adroit | up to 95 min | **First tre flip training.** Everything from scratch. World model learns alone for 700 iterations, and 35% of robots also make large, varied leg changes | Running |
+| 20 | `tre_from_ollie` | 17:10 | Adroit | up to 95 min | Same, but the policy starts from the end of run 18, which can already ride | Running |
+
+The owner approved the tre flip motion on 2026-12-29 before run 19 started. It is saved in `assets/tre_plan.npz`, and `python -m src.tre_plan` replays it through the scorer.
+
+## Tre flip, before any training
+
+2026-12-29. No policy has been trained for the tre flip. This is the search for a motion worth copying. **One simulated attempt lands an official tre flip.** It is a planned motion, not a trained policy. Files are in `runs/m5/search/`, with one clip per milestone in `clips/`.
+
+**How it works.** The robot's own motors are simulated in MuJoCo with the board moved only by contact. A program (the cross-entropy method, not learning) tries small changes to the motor targets, keeps the best sixth or so, and repeats. By 16:24 it had simulated about 516,000 attempts on the Mac and Adroit.
+
+| Time | Change | Best result | What it taught us |
+| --- | --- | --- | --- |
+| 15:27 | Free-flight physics only, no robot | A tre flip needs about 9 to 11 J of spin | The board can do it. It must already be turning before the tail leaves the ground |
+| 15:29 | Search from Astra's motion, which misses the pop and falls | 78 degrees of spin, 60 of flip | Rewarding feet near the board made it hold on |
+| 15:31 | Closeness counts only once the board has turned | 78 of spin, 401 of flip | The flip is easy, the spin is hard |
+| 15:34 | Spin counts more | 293 of spin, 390 of flip | No tail pop, and the board landed 95 cm away |
+| 15:38 | Pop and landing required | 348 of spin, 387 of flip, popped, front foot caught it | **First full tre flip**, 15:48. The back foot landed 14 cm off the board |
+| 15:49 | Rider's weight must travel with the board | Drift down from 0.49 to about 0.28 m/s | The rider was jumping away from the board |
+| 15:59 | Random nudges of about 1 degree added to every attempt | 0 of 48 landed | **The earlier results were lucky.** From here only repeatable scoops count |
+| 16:10 | Measured two skaters in slow motion | Their path fits free-flight physics to about 3 degrees | They hold the tail down for 60 to 90 degrees of spin. The robot let go about 40 degrees too early |
+| 16:13 | Follow the skaters' path, still moving joints | No better after 4 minutes | 435 joint numbers is too clumsy |
+| 16:19 | Move the feet instead of the joints, scoop and release only | Spin right in 48 of 48 nudged attempts, flip in 30 to 33 | Far faster. The tail pop is still unreliable, about 10 of 48 |
+| 16:33 | Same search, 12 minutes | Follows the skaters' path closely, 2 of 48 nudged attempts pass every scoop check | The tail only grazes the ground, because the back foot stops pressing too soon |
+| 16:36 | Landing searched separately from that scoop | Both feet on, 1.2 s, never touched the ground | It was **kneeling on the board**. The rule only asked for both feet touching |
+| 16:50 | Only flat soles over the bolts may touch the board | A standing landing within 37 seconds | A precise rule was also easier to search |
+| 16:55 | 1.7 s of riding away | "Stopped rolling" from the official scorer | The board jerked back for an instant as the back foot landed |
+| 16:58 | Board must keep rolling | **Official tre flip.** 368 degrees of spin, 374 of flip, 364 ms in the air, 24 cm of clearance | 35 of 48 still count with nudges after the scoop, and 0 of 48 with nudges to everything |
+
+The landed motion is `runs/m5/search/feet_best3.npz` plus `land_8.npz`, and `judge.py` scores it. The review video is `runs/m5/search/tre-flip-review.mp4`. **Known weak points:** the tail touches the ground for under 1 ms, motors reach full torque at times, a wrist sinks up to 11 mm into the hip, and the scoop itself still fails when nudged.
+
+Spin and flip count as right within 45 degrees of 360 until 16:19, and within 60 degrees after.
+
+**The skaters' path.** Read by eye from the owner's slow-motion clips, one skater from the toe side and one from the heel side, so expect errors of several degrees. Data, chart and script are in `runs/m5/views/`. The clips belong to other people. Check rights before publishing them.
+
+**World-model test.** Six ways of training it, about 5 minutes each on Adroit, tested on scoops none had seen. Errors are 0.16 s ahead, around the pop. The last column is the correlation between the real and predicted effect of a changed leg movement on the board's spin angle, where 1 is perfect. Full numbers are in `runs/m5/search/adroit/wm1.json`.
+
+| Trained on | Updates | Board error | Effect of a leg change |
+| --- | --- | --- | --- |
+| Last night's ollies, reused | none | 60 mm, 19 degrees | 0.42 |
+| Near-identical scoops | 1,521 | 31 mm, 8 degrees | 0.44 |
+| Varied scoops | 1,534 | 21 mm, 6 degrees | 0.67 |
+| Varied, board counts 5x | 1,534 | 20 mm, 6 degrees | 0.67 |
+| Varied and paired | 496 | 23 mm, 6 degrees | 0.68 |
+| Varied, 5 ms steps | 368 | 30 mm, 8 degrees | 0.55 |
+| Varied and paired, 5 ms steps | 122 | 34 mm, 9 degrees | 0.56 |
+
+The slower methods got fewer updates in the same time, so the last three are not a fair comparison.
+
+## Every saved policy
+
+Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. This is a quick check. The demo policies were also tested on hundreds of other starts.
+
+<!-- Written by src.train.record. Do not edit below. -->
+
+| Run | Iteration | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| straight | 385 | 10/10 | 10/10 | 10/10 | 19.0 cm | 0.74 | `straight_000385.mp4` |
+| straight | 3038 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.51 | `straight_003038.mp4` |
+| cue | 2282 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.62 | `cue_002282.mp4` |
+| full_a | 1157 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.68 | `full_a_001157.mp4` |
+| small_easy | 472 | 5/10 | 5/10 | 10/10 | 9.3 cm | 0.90 | `small_easy_000472.mp4` |
+| mac_long | 1 | 6/10 | 3/10 | 10/10 | 12.4 cm | 2.96 | `mac_long_000001.mp4` |
+| mac_long | 36 | 0/10 | 0/10 | 10/10 | 10.3 cm | fell | `mac_long_000036.mp4` |
+| mac_long | 65 | 0/10 | 0/10 | 10/10 | 9.4 cm | fell | `mac_long_000065.mp4` |
+| mac_long | 95 | 0/10 | 0/10 | 10/10 | 7.8 cm | fell | `mac_long_000095.mp4` |
+| mac_long | 125 | 2/10 | 0/10 | 10/10 | 11.4 cm | fell | `mac_long_000125.mp4` |
+| mac_long | 156 | 1/10 | 0/10 | 10/10 | 13.6 cm | fell | `mac_long_000156.mp4` |
+| mac_long | 185 | 6/10 | 3/10 | 10/10 | 12.8 cm | 0.16 | `mac_long_000185.mp4` |
+| ollie3 | 88 | 8/10 | 5/10 | 10/10 | 11.4 cm | 0.28 | `ollie3_000088.mp4` |
+| ollie3 | 160 | 7/10 | 5/10 | 10/10 | 8.6 cm | 1.41 | `ollie3_000160.mp4` |
+| ollie3 | 193 | 7/10 | 3/10 | 10/10 | 11.1 cm | 0.75 | `ollie3_000193.mp4` |
+| ollie2 | 85 | 0/10 | 0/10 | 8/10 | 11.3 cm | fell | `ollie2_000085.mp4` |
+| ollie2 | 118 | 1/10 | 0/10 | 10/10 | 9.9 cm | fell | `ollie2_000118.mp4` |
+| ollie1 | 97 | 0/10 | 0/10 | 3/10 | 0.1 cm | fell | `ollie1_000097.mp4` |
+| ollie1 | 161 | 0/10 | 2/10 | 9/10 | 0.4 cm | 0.36 | `ollie1_000161.mp4` |
+| ollie1 | 230 | 0/10 | 0/10 | 7/10 | 1.1 cm | fell | `ollie1_000230.mp4` |
+| ollie1 | 298 | 0/10 | 4/10 | 6/10 | 0.4 cm | 0.55 | `ollie1_000298.mp4` |
+| ollie1 | 311 | 0/10 | 5/10 | 7/10 | 0.3 cm | 1.66 | `ollie1_000311.mp4` |
+| big_easy | 201 | 0/10 | 0/10 | 2/10 | 0.3 cm | fell | `big_easy_000201.mp4` |
+| ride2 | 130 | 0/10 | 10/10 | 0/10 | 0.0 cm | 0.16 | `ride2_000130.mp4` |
+| ride2 | 222 | 0/10 | 10/10 | 0/10 | 0.0 cm | 0.27 | `ride2_000222.mp4` |
+| ride2 | 319 | 0/10 | 5/10 | 0/10 | 0.0 cm | 0.83 | `ride2_000319.mp4` |
+| ride2 | 363 | 0/10 | 4/10 | 0/10 | 0.1 cm | 0.90 | `ride2_000363.mp4` |
+| ride_wm | 138 | 0/10 | 0/10 | 0/10 | 0.0 cm | fell | `ride_wm_000138.mp4` |
+| ride_wm | 237 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `ride_wm_000237.mp4` |
+| ride_ppo | 86 | 0/10 | 0/10 | 0/10 | 0.0 cm | fell | `ride_ppo_000086.mp4` |
+| ride_ppo | 167 | 0/10 | 1/10 | 1/10 | 0.0 cm | 0.08 | `ride_ppo_000167.mp4` |
+| ride_ppo | 218 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `ride_ppo_000218.mp4` |
+| cue | 199 | 10/10 | 10/10 | 10/10 | 18.3 cm | 0.90 | `cue_000199.mp4` |
+| cue | 412 | 6/10 | 10/10 | 10/10 | 17.2 cm | 0.91 | `cue_000412.mp4` |
+| cue | 624 | 9/10 | 10/10 | 10/10 | 18.5 cm | 0.62 | `cue_000624.mp4` |
+| cue | 834 | 3/10 | 10/10 | 10/10 | 18.4 cm | 0.79 | `cue_000834.mp4` |
+| cue | 1047 | 8/10 | 10/10 | 10/10 | 17.3 cm | 0.80 | `cue_001047.mp4` |
+| cue | 1256 | 9/10 | 10/10 | 10/10 | 17.9 cm | 1.00 | `cue_001256.mp4` |
+| cue | 1461 | 10/10 | 10/10 | 10/10 | 17.3 cm | 0.88 | `cue_001461.mp4` |
+| cue | 1666 | 10/10 | 10/10 | 10/10 | 17.5 cm | 0.80 | `cue_001666.mp4` |
+| cue | 1872 | 10/10 | 10/10 | 10/10 | 18.1 cm | 0.76 | `cue_001872.mp4` |
+| calm_05 | 2634 | 0/10 | 3/10 | 10/10 | 14.8 cm | 2.12 | `calm_05_002634.mp4` |
+| cue | 2078 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.74 | `cue_002078.mp4` |
+| calm_20 | 2634 | 10/10 | 10/10 | 10/10 | 18.4 cm | 0.29 | `calm_20_002634.mp4` |
+| cue | 2540 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.54 | `cue_002540.mp4` |
+| cue | 2560 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.54 | `cue_002560.mp4` |
+| full_a | 259 | 0/10 | 1/10 | 10/10 | 18.0 cm | 0.08 | `full_a_000259.mp4` |
+| full_a | 480 | 8/10 | 7/10 | 10/10 | 20.9 cm | 1.20 | `full_a_000480.mp4` |
+| full_a | 712 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.01 | `full_a_000712.mp4` |
+| full_a | 946 | 10/10 | 10/10 | 10/10 | 18.5 cm | 0.67 | `full_a_000946.mp4` |
+| full_a | 1315 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.68 | `full_a_001315.mp4` |
+| small_easy | 195 | 2/10 | 2/10 | 10/10 | 14.3 cm | 1.00 | `small_easy_000195.mp4` |
+| small_easy | 241 | 4/10 | 5/10 | 10/10 | 13.2 cm | 0.97 | `small_easy_000241.mp4` |
+| small_easy | 689 | 8/10 | 10/10 | 10/10 | 11.8 cm | 0.70 | `small_easy_000689.mp4` |
+| small_easy | 769 | 10/10 | 10/10 | 10/10 | 11.8 cm | 0.50 | `small_easy_000769.mp4` |
+| calm_20 | 2870 | 10/10 | 10/10 | 10/10 | 18.9 cm | 0.00 | `calm_20_002870.mp4` |
+| straight | 174 | 10/10 | 10/10 | 10/10 | 20.2 cm | 0.44 | `straight_000174.mp4` |
+| straight | 608 | 10/10 | 10/10 | 10/10 | 18.8 cm | 0.91 | `straight_000608.mp4` |
+| straight | 843 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.95 | `straight_000843.mp4` |
+| straight | 1056 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.77 | `straight_001056.mp4` |
+| straight | 1270 | 7/10 | 10/10 | 10/10 | 18.2 cm | 0.77 | `straight_001270.mp4` |
+| straight | 1479 | 7/10 | 10/10 | 10/10 | 18.3 cm | 0.78 | `straight_001479.mp4` |
+| straight | 1687 | 8/10 | 10/10 | 10/10 | 18.0 cm | 0.68 | `straight_001687.mp4` |
+| straight | 1893 | 9/10 | 10/10 | 10/10 | 18.0 cm | 0.60 | `straight_001893.mp4` |
+| straight | 2098 | 9/10 | 10/10 | 10/10 | 17.9 cm | 0.60 | `straight_002098.mp4` |
+| calm_05b | 2632 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.42 | `calm_05b_002632.mp4` |
+| straight | 2298 | 9/10 | 10/10 | 10/10 | 18.3 cm | 0.55 | `straight_002298.mp4` |
+| straight | 2497 | 5/10 | 10/10 | 10/10 | 17.8 cm | 0.52 | `straight_002497.mp4` |
+| straight | 2695 | 5/10 | 10/10 | 10/10 | 17.8 cm | 0.51 | `straight_002695.mp4` |
+| straight | 2893 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.51 | `straight_002893.mp4` |
+| big_easy | 437 | 0/10 | 0/10 | 1/10 | 0.2 cm | fell | `big_easy_000437.mp4` |
+| calm_20 | 3107 | 10/10 | 10/10 | 10/10 | 18.4 cm | 0.00 | `calm_20_003107.mp4` |
+| big_easy | 569 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `big_easy_000569.mp4` |
+| big_easy | 740 | 0/10 | 0/10 | 0/10 | 0.2 cm | fell | `big_easy_000740.mp4` |
+| calm_05b | 2868 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.30 | `calm_05b_002868.mp4` |
+| calm_20 | 3344 | 7/10 | 10/10 | 10/10 | 18.3 cm | 0.00 | `calm_20_003344.mp4` |
+| calm_05b | 3101 | 10/10 | 10/10 | 10/10 | 17.6 cm | 0.29 | `calm_05b_003101.mp4` |
+| calm_20 | 3581 | 5/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_20_003581.mp4` |
+| calm_05b | 3333 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.29 | `calm_05b_003333.mp4` |
+| calm_20 | 3816 | 3/10 | 10/10 | 10/10 | 18.1 cm | 0.00 | `calm_20_003816.mp4` |
+| calm_05b | 3563 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.36 | `calm_05b_003563.mp4` |
+| calm_20 | 4053 | 0/10 | 10/10 | 10/10 | 17.8 cm | 0.00 | `calm_20_004053.mp4` |
+| calm_05b | 3792 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.36 | `calm_05b_003792.mp4` |
+| calm_20 | 4288 | 0/10 | 10/10 | 10/10 | 18.1 cm | 0.01 | `calm_20_004288.mp4` |
+| calm_05b | 4020 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.23 | `calm_05b_004020.mp4` |
+| calm_20 | 4524 | 1/10 | 10/10 | 10/10 | 17.7 cm | 0.01 | `calm_20_004524.mp4` |
+| calm_05b | 4247 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.00 | `calm_05b_004247.mp4` |
+| calm_20 | 4759 | 1/10 | 10/10 | 10/10 | 17.6 cm | 0.00 | `calm_20_004759.mp4` |
+| calm_05b | 4474 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.00 | `calm_05b_004474.mp4` |
+| calm_20 | 4995 | 2/10 | 10/10 | 10/10 | 17.6 cm | 0.01 | `calm_20_004995.mp4` |
+| calm_05b | 4701 | 8/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_004701.mp4` |
+| calm_20 | 5232 | 3/10 | 10/10 | 10/10 | 17.7 cm | 0.00 | `calm_20_005232.mp4` |
+| calm_05b | 4928 | 8/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_05b_004928.mp4` |
+| calm_20 | 5468 | 3/10 | 10/10 | 10/10 | 17.5 cm | 0.00 | `calm_20_005468.mp4` |
+| calm_20 | 5492 | 4/10 | 10/10 | 10/10 | 17.5 cm | 0.00 | `calm_20_005492.mp4` |
+| calm_05b | 5154 | 7/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_05b_005154.mp4` |
+| calm_05b | 5382 | 9/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_005382.mp4` |
+| calm_05b | 5404 | 8/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_005404.mp4` |
+| plant_a | 5493 | 4/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_a_005493.mp4` |
+| plant_b | 2561 | 20/20 | 20/20 | 20/20 | 17.9 cm | 0.54 | `plant_b_002561.mp4` |
+| plant_a | 5648 | 9/20 | 20/20 | 20/20 | 18.5 cm | 0.01 | `plant_a_005648.mp4` |
+| plant_b | 2718 | 20/20 | 20/20 | 20/20 | 19.1 cm | 0.00 | `plant_b_002718.mp4` |
+| plant_a | 5800 | 5/20 | 20/20 | 20/20 | 18.1 cm | 0.01 | `plant_a_005800.mp4` |
+| plant_b | 2874 | 20/20 | 20/20 | 20/20 | 18.6 cm | 0.00 | `plant_b_002874.mp4` |
+| plant_a | 5953 | 4/20 | 20/20 | 20/20 | 18.0 cm | 0.00 | `plant_a_005953.mp4` |
+| plant_b | 3031 | 20/20 | 20/20 | 20/20 | 18.1 cm | 0.00 | `plant_b_003031.mp4` |
+| plant_a | 6105 | 5/20 | 20/20 | 20/20 | 17.9 cm | 0.01 | `plant_a_006105.mp4` |
+| plant_b | 3186 | 18/20 | 20/20 | 20/20 | 17.8 cm | 0.00 | `plant_b_003186.mp4` |
+| plant_b | 3341 | 20/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_b_003341.mp4` |
+| plant_a | 6257 | 4/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_006257.mp4` |
+| plant_a | 6410 | 8/20 | 20/20 | 20/20 | 17.9 cm | 0.01 | `plant_a_006410.mp4` |
+| plant_b | 3495 | 18/20 | 20/20 | 20/20 | 17.6 cm | 0.00 | `plant_b_003495.mp4` |
+| plant_a | 6563 | 5/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_006563.mp4` |
+| plant_b | 3649 | 16/20 | 20/20 | 20/20 | 18.2 cm | 0.00 | `plant_b_003649.mp4` |
+| plant_a | 6717 | 3/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_006717.mp4` |
+| plant_b | 3804 | 10/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_b_003804.mp4` |
+| plant_a | 6870 | 7/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_a_006870.mp4` |
+| plant_b | 3960 | 11/20 | 20/20 | 20/20 | 17.6 cm | 0.00 | `plant_b_003960.mp4` |
+| plant_a | 7022 | 9/20 | 20/20 | 20/20 | 17.9 cm | 0.00 | `plant_a_007022.mp4` |
+| plant_b | 4115 | 12/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_b_004115.mp4` |
+| plant_a | 7174 | 3/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_a_007174.mp4` |
+| plant_b | 4269 | 12/20 | 20/20 | 20/20 | 17.4 cm | 0.01 | `plant_b_004269.mp4` |
+| plant_a | 7327 | 1/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007327.mp4` |
+| plant_b | 4424 | 14/20 | 20/20 | 20/20 | 17.4 cm | 0.00 | `plant_b_004424.mp4` |
+| plant_b | 4580 | 15/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004580.mp4` |
+| plant_a | 7479 | 4/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007479.mp4` |
+| plant_a | 7567 | 5/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_007567.mp4` |
+| plant_b | 4674 | 9/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004674.mp4` |

@@ -8,16 +8,16 @@
 
 | Item | Current state |
 | --- | --- |
-| Snapshot | Planning complete. Repository contains documentation only. No simulator, assets, environments, policies, or checkpoints have been built or tested here. |
-| Next task | **M1, board mechanics on CPU.** Get a free skateboard rolling and popping in a deterministic, inspectable MuJoCo scene before adding the humanoid. |
-| First evidence to bring back | A repeatable headless check, a slow-motion side view or replay command, and a time series of tail contact, wheel contacts, deck pitch, and clearance. |
-| Compute | No jobs submitted or credits spent by this setup. Princeton Adroit access and about US$180 of Prime Intellect credits were reported by the owner. Availability, rates, balance, and installed software remain unverified. |
-| Open choices | Regular or goofy, exact board dimensions and mass distribution, final speed range, and first usable expert clip. Start regular, left foot forward, for initial diagrams if unspecified. Record the actual stance of each clip. |
-| Blockers | None for CPU work. No working skateboard adaptation of BlinkMimic has been verified. |
+| Snapshot | **M1 to M4 are done** (2026-12-29, not yet committed). The G1 lands a learned ollie on cue without ever seeing the board's state. The current calm policy landed 197 of 200 normal starts and 193 of 200 disturbed ones, and no longer shakes. |
+| Next task | **[M5, learn the full tre flip](#m5--learn-a-tre-flip).** Adapt the M4 BlinkMimic trainer to the [revised rider reference](#m5-reference-results) and run a small full-trick pilot. Use the scoop diagnostic if learned rotation stalls. |
+| Latest evidence | [M1](#m1-results), [M2](#m2-results), [M3 reference](#m3-reference-results) and [M4](#m3-training-and-m4-results) results. Commands are in the README. The current policy and videos are in `runs/m4/final_calm/`, and the first, shaky one in `runs/m4/final/`. Git ignores both. [TRAINING_LOG.md](TRAINING_LOG.md) lists every training run, failed ones included. |
+| Compute | Adroit works, about 4.3 GPU hours used in seven jobs, and the waits were short. The BlinkMimic environment and trainer are in `/scratch/network/$USER/skate`. No Prime Intellect credits spent. |
+| Open choices | Regular or goofy, real truck stiffness and board mass distribution, final speed range, and first usable expert clip. Start regular, left foot forward, for initial diagrams if unspecified. Record the actual stance of each clip. |
+| Blockers | The ollie trainer expects a continuous board trajectory. For M5, use the reliable rider poses and timing from the footage and measure the board's rotations in MuJoCo. |
 
 **Suggested first prompt in a fresh session**
 
-> Read AGENTS.md and IMPLEMENTATION_PLAN.md. Start M1 only. Show me what the physics model is doing and how to run and inspect the tests locally. Keep the first version small and explain any simplifications.
+> Read AGENTS.md and the M5 section of IMPLEMENTATION_PLAN.md. Reuse the M4 BlinkMimic trainer to learn the complete tre flip from a rolling start. Track backside spin, kickflip, catch, and ride-away separately.
 
 Update this table as work proceeds. For each completed experiment, leave the commit, runnable command, seed, relevant configuration, evidence location, and the next decision. Keep large artifacts outside Git.
 
@@ -27,6 +27,7 @@ Update this table as work proceeds. For each completed experiment, leave the com
 - **Core scope.** A full simulated humanoid, a physically independent skateboard, learned ollie and tre flip skills, and an interactive real-time demo that responds to changes while rolling. One policy per trick is fine. A single network is optional.
 - **Constraints.** MuJoCo only. No physical humanoid is available. The owner prefers trying BlinkMimic first. Keep compute modest and avoid long queues or paid sweeps until a small run shows progress.
 - **Useful intermediate skills.** A kickflip or shove-it can isolate a failure. Either can be skipped if the tre flip progresses directly. Mounting, pushing, steering, switch tricks, trick lines, and autonomous navigation can wait. Start on the board at a supplied forward speed.
+- **Learned control only.** A trained policy does all the riding, balancing and tricks in the final product. It must not receive the board's true state from the simulator. The M2 balance controller is a test tool and is never part of the demo, the training data, or a scored attempt.
 - **Training references.** Automatically extract poses from expert footage and adapt them to the robot. The owner need not perform or film either trick. Skip building a keyframe editor. Keep manual work to review and small corrections.
 - **Reach goals only.** A product for personal video uploads, individual technique analysis, and coaching. Offline extraction of our own training references is part of the core project.
 
@@ -40,7 +41,7 @@ This project is independent of the earlier camera augmentation work. That work v
 User cue + reference phase + recent robot measurements
                       |
                       v
-             learned controller  <----- optional board observations
+             learned policy (never sees the board's true state)
                       |
               joint targets at 50 Hz
                       |
@@ -56,7 +57,7 @@ A reference is a guide to posture and timing. A proportional-derivative (PD) con
 
 - Use **native MuJoCo** for local scene development, physics tests, debugging, and the interactive viewer. Use **mjlab and MuJoCo Warp** for batched GPU training. Share the physical model, action order, joint limits, gains, coordinate conventions, and event definitions. Check agreement on short scenarios before trusting transfer between the two.
 - Start with a 29-actuator **Unitree G1**. A 50 Hz policy acts every 20 ms. Waterloo used 1,600 Hz physics, equivalent to 32 substeps per action. Treat that as a starting point for contact tests, then profile. Check touchdown timing and rotation at a smaller timestep before reducing cost. [Waterloo study, sections III–IV](https://arxiv.org/html/2612.13867v1)
-- Start with joint positions and velocities, gravity direction, torso angular velocity, previous actions, a short history, and a trick command or reference phase. Give the critic and learned dynamics access to board and contact state. The **actor may also see board state** in our simulation-only pilot. Record exactly what it sees. Restrict it to onboard signals later only if useful.
+- Start with joint positions and velocities, gravity direction, torso angular velocity, previous actions, a short history, and a trick command or reference phase. The **policy sees only what the robot could measure**, and never the board's true position, motion, or contacts. The critic and learned dynamics may use board and contact state during training, because both are thrown away afterward. Test this by checking the policy's inputs, not just its description.
 - A real-time policy must use fresh state on every tick. A fixed animation that looks good once cannot demonstrate recovery. After feet leave the deck, joint history alone may reveal little about an unexpected change in board motion.
 
 ## Milestones
@@ -82,6 +83,47 @@ A reference is a guide to posture and timing. A proportional-derivative (PD) con
 
 **Exit check.** The board settles wheels-down, rolls without self-propulsion, and produces a repeatable tail strike and front-end lift from contact. Show the trace alongside slow motion. This validates the board model only. A scripted tre flip is unnecessary here.
 
+#### M1 results
+
+Measured 2026-12-29 with MuJoCo 4.2.0. The tests use no randomness, so there is no seed. Repeating the centered strike gives an identical trace.
+
+**The board.** The owner chose a 7.25 inch deck and 109 trucks with 6.90 inch axles to suit the G1's size. The deck is 29 inches long, the wheels are 50 mm, and the total mass is 1.694 kg. +X points to the nose, +Y to the left rail, and +Z out of the grip. Each truck turns on one tilted, sprung hinge. The owner chose the current tightness, 100 N m/rad with 0.8 damping, which is four times the first guess.
+
+| Check | Result at 1,600 Hz |
+| --- | --- |
+| Rest and 5 cm drop | Settles on four wheels with no drift |
+| Straight roll from 1.5 m/s | Slows to 1.473 m/s over 1.49 m, so it does not push itself |
+| Lean, 300 N placed 5 cm off-center | Deck rolls 3.0°, the axles steer 2.1° in opposite directions, and they recenter on release |
+| Centered tail strike | Tail hits at 163 ms and the nose rises 38 cm |
+| Weak strike | The nose lifts but the tail misses the ground, so nose lift alone does not count as a pop |
+
+**Why the hinge matters.** The same strike, 40 mm left of center, was repeated with three truck settings. A centered strike barely changes between them.
+
+| Trucks | Rear wheels leave the ground | Largest deck roll | Final turn |
+| --- | --- | --- | --- |
+| Loose, the first guess | 54 ms | 14° | 30° |
+| Current, 4x | 37 ms | 9° | 32° |
+| Locked | 29 ms | 2° | 8° |
+
+Do not lock the trucks. Off-center loads are what start a tre flip, and locking removes most of that response. This is a downward tap and not a scoop, so it does not show that a tre flip needs flex.
+
+**Timestep.** Use 1,600 Hz. The board alone looks acceptable at 800 Hz, but the simulation becomes unstable at 800 Hz once the G1 is aboard.
+
+| Rate | Centered strike time | Centered nose lift | Off-center strike time | Off-center final turn |
+| --- | --- | --- | --- | --- |
+| 200 Hz | 230 ms | 32.2 cm | 155 ms | 89° |
+| 400 Hz | 153 ms | 40.5 cm | 173 ms | 61° |
+| 800 Hz | 161 ms | 38.8 cm | 219 ms | 32° |
+| 1,600 Hz | 163 ms | 38.4 cm | 199 ms | 32° |
+| 3,200 Hz | 160 ms | 38.9 cm | 194 ms | 32° |
+| 6,400 Hz | 158 ms | 39.2 cm | 189 ms | 33° |
+
+The off-center strike time has not fully converged. It still moves about 5 ms each time the step halves, because the tail reaches the ground slowly. Do not rely on strike timing finer than about 10 ms. BlinkMimic's default is 200 Hz, so it must be changed before it can train on this board.
+
+**Still estimates.** Truck pivot angle and stiffness, mass distribution, kick angles, concave, friction, and contact softness. The steering test checks the hinge against HUSKY's published formula using our estimated pivot angle. It does not confirm that the angle matches a real 109.
+
+**Not tested.** Whether a foot-like scoop can reach 360° of spin and 360° of flip in one pop, and whether the same results hold in MuJoCo Warp on a GPU.
+
 ### M2 — Put the G1 on the board
 
 **Learn** inverse kinematics, PD control, actuator limits, and the difference between a target and an achieved motion.
@@ -92,6 +134,30 @@ A reference is a guide to posture and timing. A proportional-derivative (PD) con
 - Add a small event monitor for setup, crouch, tail strike, flight, catch, touchdown, and stabilization. Use measured contact transitions with debouncing. Leave room for the scoop and flick to overlap.
 
 **Exit check.** Demonstrate a short balanced hold and a slow rolling start with bounded joint targets and no artificial supports. Save a repeatable initialization for training. Check that an ordinary jump with the board left behind fails the trick scorer.
+
+#### M2 results
+
+Measured 2026-12-29 at 1,600 Hz physics and 50 Hz control. Run `python -m src.ride`.
+
+**The rider.** The G1 comes from mjlab v1.6.2, pinned to one commit, because M3 trains on that robot. It has 33.3 kg, 29 motors, and mjlab's gains and torque limits. It stands in regular stance with each foot over its truck bolts. Only contact connects it to the board. Shoe friction (0.9) is an estimate.
+
+**The controller is a test tool only.** It holds a crouch and adds small corrections from a linear-quadratic regulator. It is not learned, and it reads the full simulator state, including the board. It shows that the robot, board and starting pose can be balanced within the motor limits. It says nothing about how well a trained policy will do. The policy replaces it from M3 on.
+
+| Trial | Result |
+| --- | --- |
+| Frozen crouch, no feedback | Falls in 1.8 to 2.4 s at every truck setting, locked included |
+| Stand for 10 s | Stays on, 13% of motor torque at most |
+| Roll at 0.5, 1.0 and 1.5 m/s for 6 s | Stays on |
+| Random joint errors up to 3° at the start | 10 of 10 standing, 10 of 10 at 1 m/s |
+| Random joint errors up to 6° at the start | 9 of 10 standing, 9 of 10 at 1 m/s |
+| Sideways shove for 0.1 s | Survives 60 N standing and 80 N at 1 m/s. The next levels tried, 80 N and 100 N, knock it off |
+| Ordinary jump | Feet leave the deck for about 60 ms, the board stays down, and the scorer rejects it |
+
+**Truck tightness barely matters once the robot balances.** From loose to 8x, the results above were nearly the same. The loose trucks survived larger shoves while rolling (100 N toward the toes and 130 N toward the heels, against 80 N at 4x). Nearly locked trucks were worst against sideways shoves, at 40 N. The case for 4x assumed a rigid rider, and the real ankles are too soft for that. Keep 4x for now and compare again when training the ollie.
+
+**The scorer.** It has rejected every simulated attempt so far, correctly. It has accepted only a hand-made recording of an ollie, because no simulated ollie exists. Its limits are proposals. It judges ollies only and cannot yet recognize a tre flip.
+
+**Not tested.** Steering, speeds above 1.5 m/s, uneven ground, sensor noise or delay, a deeper crouch, feet in an ollie or tre flip stance, and MuJoCo Warp.
 
 ### M3 — Extract a motion reference from video and test BlinkMimic
 
@@ -136,6 +202,26 @@ These commands include a dataset download and a GPU run. Use them only when work
 
 Continue with BlinkMimic if setup works and the model captures useful changes in contact and motion. If predicted pops repeatedly have the wrong direction, predicted catches miss in MuJoCo, or adapting the model consumes the pilot budget, switch to **motion-guided PPO** in [mjlab](https://github.com/mujocolab/mjlab/blob/main/docs/source/training/motion_imitation.rst). PPO learns from MuJoCo attempts directly. Reuse the same scene, observations, references, and scorer. No second complete training stack is needed in advance.
 
+#### M3 reference results
+
+Made 2026-12-29 from the owner's four clips. Scripts are in `src/clip/`, and the result is `assets/ollie.npz`. Rebuild it with `python -m src.reference`.
+
+| Clip | Verdict |
+| --- | --- |
+| 5 | Used for the crouch and pop. Still camera, whole body and board visible, regular stance. Eases in and out of 8x slow motion |
+| 3 | Used, mirrored, for the flight, catch, landing and ride away. Still camera, goofy stance, steady 3.6x slow motion. Starts right at the pop |
+| 4 and 6 | Not used. The camera moves, railings hide the feet, and the ollies go onto or over obstacles |
+
+**Real time.** Rolling speed is steady, so distance travelled was used as the clock, and gravity on the skater's center of mass checked it. Two different skaters then agree on board tilt to about 2 degrees at 0.08, 0.12, 0.16 and 0.20 s after the pop.
+
+**Feet and board.** GVHMR's body misses the ankles by 6 to 10 cm, and its back foot passed through the board in clip 5. The feet therefore come from a separate heel and toe tracker, and the board comes from tracking its two near wheels. Rolling height, which should be zero, reads within about 0.5 cm.
+
+**On the G1.** The timing, foot path and body style are the skaters'. The jump is smaller: 18 cm of wheel height and 0.34 s in the air, against their 60 to 77 cm and 0.45 s. The hips follow gravity in the air, and the tail strikes at 36.7 degrees, which is where our board's tail really touches. Shoes stay within 4 mm of not cutting the deck.
+
+**Changes from the plan.** GMR and CoTracker were not needed. A custom solver gave better control of the feet, and the wheels were clear enough to track directly. GVHMR ran on the Mac because Adroit's queue looked long. Its SMPL body files are non-commercial, and the clips are other people's footage.
+
+**Limits.** The across-the-board foot position cannot be seen from the side, so the feet are assumed centered. The reference is a motion, not proof the robot can do it.
+
 ### M4 — Learn a convincing ollie
 
 **Learn** how rewards, starting states, and feedback change a learned skill.
@@ -147,6 +233,43 @@ Continue with BlinkMimic if setup works and the model captures useful changes in
 
 **Exit check.** The owner can trigger a rolling ollie, see the physical contact sequence, reproduce a success from a checkpoint, and understand the common failures. Save this working policy before starting the tre flip.
 
+#### M3 training and M4 results
+
+Finished 2026-12-29. The robot lands a learned ollie on cue. Try it with `mjpython -m src.skate`.
+
+**Final score.** One frozen policy, native MuJoCo 4.2, `src/events.py` unchanged since M2, no resets mid-trick. Every attempt rolls for a random 0 to 4 s before the cue.
+
+| Starts | Landed and rode away | Also still riding 5 s later |
+| --- | --- | --- |
+| 100 normal (small changes in stance, speed and joints) | 100 / 100 | 100 / 100 |
+| 100 disturbed (also a 20 to 40 N shove, sensor noise, and changed friction, trucks and motor gains) | 99 / 100 | 99 / 100 |
+
+An earlier round with a slower cue scored 100 / 100 and 94 / 100 on other starts. Median clearance is 18 cm and median airtime 257 ms. The one failure was a foot that bounced at touchdown.
+
+**What the policy knows.** Joint angles and speeds, gyro, gravity direction, its own last command, which way its own pelvis faces, and the reference clock. A test scrambles the board's position, speed and trucks, and the motor commands do not change at all. The heading input was added because the robot turned 20 to 90 degrees while popping.
+
+**Audit.** 20 of 20 land at 3,200 Hz physics. No joint passes the real motors' speed limits, motors sit at full torque under 0.5% of the time, and no overlap exceeds 4 mm. The policy takes 0.3 ms to run and a full step takes 1.7 ms of the 20 ms available.
+
+**How it was trained.** BlinkMimic's method with the skateboard added to its learned model (`src/train/`). An easy 10 cm ollie came first on the Mac, then the full one on part of an A100 on Adroit, in about 1.6 hours of slot time. The policy never trained in MuJoCo 4.2.
+
+**Decision point.** Keep the learned model. PPO was written as a fallback and is barely tested. On 26 unseen attempts, 8 steps ahead at the pop, the model is off by a median 4.6 mm in board height and 0.7 degrees in tilt. It predicts 99% of tail strikes, within 3 ms on average. It is weak at predicting how small leg changes move the board (correlation 0.15 for height, 0.35 for tilt).
+
+**Problems found on the way.** The compiled reward gave NaN gradients on the GPU only, so it stays uncompiled. An early policy fell just after the scorer's one-second window, so training now includes 3 s of riding away and the table above also counts who is still up at 5 s.
+
+**Limits.** One ollie per run, because the feet land further forward than they start. It only rides at about 1 to 1.4 m/s on flat ground. Starting errors twice the trained size were not retested on the final policy. An earlier policy landed 25 of 40 there. Nothing here has touched a real robot.
+
+**The shaking, and its fix.** The owner ran the first policy and saw it shake. The whole body oscillated at about 5.5 Hz while riding, even with no sensor noise or shove. The rhythm came from the policy, not the physics: locking the trucks, doubling friction or changing motor damping left its frequency within 0.3 Hz. It cost only about 0.3% of the reward, so nothing discouraged it. Changing motor commands while riding now costs 40x more (`--smooth 2`), and the same as before around the pop. That alone made the front foot bounce for 30 to 40 ms after landing, so a foot that should be planted now costs reward when it lifts.
+
+| Same starts, no resets | First policy | Calm policy |
+| --- | --- | --- |
+| Normal starts landed | 200 / 200 | 197 / 200 |
+| Disturbed starts landed | 195 / 200 | 193 / 200 |
+| Joint speed while waiting, normal starts | 0.6 rad/s | 0.02 rad/s |
+
+The calm policy was chosen from seven on 200 separate practice starts. Every miss is a missed catch. It also lands 20 of 20 at 3,200 Hz physics and stays within the motors' speed limits.
+
+**Known flaws of the calm policy.** Training longer made landings worse in all three calm runs that started well, so it comes from about 7 minutes into its run (iteration 2874) and stopping at the right time still matters. The planted-foot cost did not cure this. The left hand hits the left thigh for about 35 ms around landing and overlaps it by up to 17 mm. The first policy touched it too, by up to 3.5 mm.
+
 ### M5 — Learn a tre flip
 
 **Learn** coupled rotation, exploration during brief contact, and the limits of feedback during flight.
@@ -157,6 +280,20 @@ Continue with BlinkMimic if setup works and the model captures useful changes in
 - Reject visual shortcuts. Distinguish the nose from the tail, view attempts from overhead and the side, and compare actual deck motion with measured rotations. A full turn returns to the initial orientation, so a final pose cannot prove the trick happened.
 
 **Exit check.** Show repeated complete tre flips from a rolling start with no mid-trick reset. Save both successful and failed seeds. Report rotation, catch, and ride-away rates separately before claiming robustness.
+
+#### M5 reference results
+
+Local extraction on 2026-12-29, uncommitted, no training. See [clip commands](src/clip/README.md#tre-flip) and the [G1 rebuild command](README.md#run-it). The two CJ recordings contain the jumps just before the MOV playback start. Remuxing the original video streams recovered both. CJ2 supplies the crouch, arm swing, ankle paths and roll-away. CJ1 starts during extension. The third view has 706 distinct pictures of the feet and deck, with much of the upper body outside the frame. Each is a separate attempt.
+
+Both CJ clips show the front foot catching first, about 0.375 s from the estimated tail strike. The back foot is still off the board as the front foot steadies it. In CJ2, the rear foot and wheels come down around 0.458 s. Timing is approximate to a 24 Hz picture. Ankle separation in the image grows to 2.76 times the setup spacing in CJ2 and 2.85 times in CJ1. The arms swing up as the legs separate, then come down asymmetrically. A single camera cannot establish the exact scoop depth, ankle roll or force.
+
+The regular-stance G1 preview uses CJ2's estimated 0.74 m leg length for scaling, 1.2 m/s travel and a proposed 0.38 s flight. The front catch marker is about 0.31 s after pop. The robot widens the arm swing where its hands would hit its legs.
+
+**Rear ankle correction.** The old target kept the sole aligned to the rising deck too long. At the planned pop it pointed 2.3° up. Pivoting on the forefoot during extension gives 15.4° down, close to CJ2's estimated 15.1°. The assumed scoop moves the toe about 44 mm heelward over the last 100 ms. The filter fits rear shoe contact within 2 mm on the saved samples. The largest supported shoe overlap across both feet is 2.31 mm. Peak joint speed is 12.2 rad/s. The center of mass stays within 1.5 cm of the centerline and no self-contact was found at 50 Hz or between poses at 400 Hz. Review `runs/m5/ankle/rear-ankle.mp4`, `runs/m5/review.mp4` and `runs/m5/slow/feet.mp4`.
+
+**Scoop diagnostic.** Run `.venv/bin/python -m src.tre_scoop` locally. Deterministic rolling start 160 ms before the planned pop. Both runs leave the board to physics. At 1600 and 3200 Hz, untrained position targets with velocity compensation missed the tail strike. Imposing the rider pose and velocity each tick produced a strike about 28–29 ms late, with signed yaw of −85° and −103° and roll of −322° and −313° respectively at the planned front catch. These angles are sensitive to contact timing. Neither test demonstrates a tre flip. No training or scoring ran for M5.
+
+**Motion search, in progress.** The body reference alone cannot do the trick, so a search over motor targets is looking for a scoop that works in MuJoCo and survives small random changes. One planned motion now passes the tre flip scorer and is waiting for the owner's review. The owner must approve a video of the motion before any tre flip training starts, and the motion must end with both feet on the board and the rider still up. Method, results and world-model tests are in [TRAINING_LOG.md](TRAINING_LOG.md#tre-flip-before-any-training). `src/events.py` can now score a tre flip, and `src/train` accepts a reference whose board turns over.
 
 ### M6 — Make both tricks interactive and robust
 
