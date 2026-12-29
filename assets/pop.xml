@@ -1,0 +1,11 @@
+<mujoco model="Tail contact test">
+  <include file="board.xml"/>
+  <worldbody>
+    <!-- Preload the spring to retract the probe above the moving deck. -->
+    <body name="probe" pos="-.316 0 .22">
+      <joint name="strike" type="slide" axis="0 0 1" springref=".15" stiffness="220" damping="10"/>
+      <geom name="probe" type="sphere" size=".028" mass="1.6" rgba=".86 .16 .12 1"
+            priority="1" friction=".12 .005 .0001"/>
+    </body>
+  </worldbody>
+</mujoco>

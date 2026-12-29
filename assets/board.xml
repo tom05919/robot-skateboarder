@@ -1,0 +1,142 @@
+<mujoco model="April mini with Independent 109 trucks">
+  <option timestep="0.000625" cone="elliptic" impratio="10">
+    <flag energy="enable"/>
+  </option>
+  <visual>
+    <global offwidth="1280" offheight="1280"/>
+    <headlight ambient=".44 .44 .44" diffuse=".50 .50 .50" specular=".25 .25 .25"/>
+    <rgba haze=".15 .19 .24 1"/>
+  </visual>
+  <asset>
+    <texture type="skybox" builtin="flat" width="128" height="768" rgb1=".063 .11 .173" rgb2=".063 .11 .173"/>
+    <texture name="tiles" type="2d" builtin="checker" width="256" height="256"
+             rgb1=".48 .54 .61" rgb2=".52 .58 .65"/>
+    <material name="concrete" texture="tiles" texrepeat="2 2" texuniform="true" specular=".05"/>
+    <texture name="fuji" type="2d" file="april-yuto-fuji.png"/>
+    <material name="print" texture="fuji" specular=".08"/>
+    <material name="grip" rgba=".125 .145 .175 1" specular=".12"/>
+    <material name="alloy" rgba=".58 .63 .68 1" specular=".95" shininess=".45"/>
+    <material name="steel" rgba=".22 .26 .31 1" specular=".85"/>
+    <material name="urethane" rgba=".96 .89 .72 1"/>
+    <mesh file="meshes/april.obj"/>
+    <mesh file="meshes/grip.obj"/>
+    <mesh file="meshes/maple.obj"/>
+    <mesh file="meshes/edge.obj"/>
+    <mesh file="meshes/ply.obj"/>
+    <mesh file="meshes/classic.obj"/>
+    <mesh file="meshes/nut.obj"/>
+    <mesh file="meshes/nose.obj"/>
+    <mesh file="meshes/tail.obj"/>
+  </asset>
+  <default>
+    <geom type="box" solref=".0025 1" solimp=".35 .95 .001" friction=".9 .005 .0001"/>
+    <default class="collision">
+      <geom group="3" rgba=".2 .6 1 0"/>
+    </default>
+    <default class="trim">
+      <geom mass="0" contype="0" conaffinity="0" group="2"/>
+    </default>
+    <default class="metal">
+      <geom type="cylinder" material="alloy"/>
+    </default>
+    <default class="bushing">
+      <joint type="hinge" stiffness="100" damping=".8" range="-15 15" limited="true"/>
+    </default>
+    <default class="wheel">
+      <joint type="hinge" axis="0 1 0" damping=".000005"/>
+      <geom type="cylinder" size=".025 .00725" euler="-90 0 0" mass=".045" rgba="1 1 1 0"/>
+    </default>
+  </default>
+
+  <worldbody>
+    <light pos="-.4 -.6 1.8" dir=".22 .14 -1" directional="true" diffuse=".55 .55 .55"/>
+    <camera name="side" pos="-.05 -1.65 .626" xyaxes="1 0 0 0 .22 1" fovy="22"/>
+    <camera name="grip" pos="0 0 1.77" xyaxes="0 -1 0 1 0 0" projection="orthographic" fovy=".84"/>
+    <camera name="underside" pos="0 0 -1.6" xyaxes="0 1 0 1 0 0" projection="orthographic" fovy=".84"/>
+    <geom name="ground" type="plane" size="0 0 .05" material="concrete" group="1"/>
+
+    <!-- X toward nose, Y toward left rail, Z out of grip. Origin midway between inner bolts. -->
+    <body name="board" pos="0 0 .085">
+      <freejoint name="deck"/>
+      <camera name="trucks" pos="0 0 -1.6" xyaxes="1 0 0 0 -1 0" fovy="11"/>
+      <!-- Convex collision pieces approximate the concave and the upturned, tapered kicks. -->
+      <geom name="middle" class="collision" size=".238 .050 .005" mass=".315"/>
+      <geom class="collision" size=".238 .02135 .005" pos="0 .071 .00365" euler="10 0 0" mass=".135"/>
+      <geom class="collision" size=".238 .02135 .005" pos="0 -.071 .00365" euler="-10 0 0" mass=".135"/>
+      <geom name="tail" class="collision" type="mesh" mesh="tail" pos="-.238 0 0" euler="0 17 180" mass=".116"/>
+      <geom name="nose" class="collision" type="mesh" mesh="nose" pos=".238 0 0" euler="0 -19 0" mass=".119"/>
+      <site name="nose_tip" pos=".370434 0 .0456" size=".001" rgba="0 0 0 0"/>
+
+      <!-- The print and grip follow the curved shell and have zero mass. -->
+      <geom class="trim" type="mesh" mesh="april" material="print"/>
+      <geom class="trim" type="mesh" mesh="maple" rgba=".81 .56 .32 1"/>
+      <geom class="trim" type="mesh" mesh="ply" rgba=".78 .08 .09 1"/>
+      <geom name="grip_surface" class="trim" type="mesh" mesh="grip" material="grip"/>
+      <geom class="trim" type="mesh" mesh="edge" material="grip"/>
+
+      <!-- Fixed baseplates and kingpins. 55 mm from mounting face to axle.
+           The mounting holes are 2.125 x 1.625 inches, inner rows 12.5 inches apart. -->
+      <replicate count="2" euler="0 0 180">
+        <frame pos=".198755 0 -.060" childclass="metal">
+          <geom name="plate" type="box" pos="-.0130175 0 .052" size=".038 .027 .003" mass=".070"/>
+          <replicate count="2" offset=".053975 0 0">
+            <replicate count="2" offset="0 .041275 0">
+              <geom class="trim" type="cylinder" pos="-.040005 -.0206375 .06535" size=".004 .0004" material="steel"/>
+              <geom class="trim" type="cylinder" pos="-.040005 -.0206375 .046" size=".0048 .003" material="steel"/>
+            </replicate>
+          </replicate>
+          <geom name="kingpin" fromto="-.035 0 .049 -.021 0 .002" size=".006" mass=".035" material="steel"/>
+          <geom class="trim" type="cylinder" fromto="-.033 0 .044 -.029 0 .030" size=".012" rgba=".96 .37 .08 1"/>
+          <geom class="trim" type="cylinder" fromto="-.025 0 .016 -.022 0 .006" size=".011" rgba=".96 .37 .08 1"/>
+        </frame>
+      </replicate>
+
+      <!-- Passive pivot axes pass through the cup and bushing center.
+           Wheel centers sit 13 mm outside the ends of each hanger. -->
+      <body name="rear_truck" pos="-.198755 0 -.060" childclass="metal">
+        <joint name="rear_pivot" class="bushing" pos="-.014 0 .049" axis=".039 0 -.028"/>
+        <geom name="rear_hanger" size=".0095 .0545" euler="-90 0 0" mass=".100"/>
+        <geom name="rear_axle" size=".004 .08763" euler="-90 0 0" mass=".050" material="steel"/>
+        <geom name="rear_pivot" fromto="-.014 0 .049 0 0 .002" size=".009" mass=".030"/>
+        <geom name="rear_yoke" type="capsule" fromto="0 0 .003 .025 0 .021" size=".011" mass=".030"/>
+        <replicate count="2" offset="0 .166 0">
+          <geom class="trim" type="mesh" mesh="nut" pos="0 -.083 0" material="steel"/>
+        </replicate>
+        <body pos="0 .0675 0" childclass="wheel">
+          <joint name="rear_left"/><geom name="rear_left"/>
+          <geom class="trim" type="mesh" mesh="classic" material="urethane"/>
+          <geom name="rear_left_shoulder" size=".021 .015" mass=".016"/>
+          <geom class="trim" type="cylinder" size=".011 .012" euler="-90 0 0" material="steel"/>
+        </body>
+        <body pos="0 -.0675 0" childclass="wheel">
+          <joint name="rear_right"/><geom name="rear_right"/>
+          <geom class="trim" type="mesh" mesh="classic" material="urethane"/>
+          <geom name="rear_right_shoulder" size=".021 .015" mass=".016"/>
+          <geom class="trim" type="cylinder" size=".011 .012" euler="-90 0 0" material="steel"/>
+        </body>
+      </body>
+      <body name="front_truck" pos=".198755 0 -.060" childclass="metal">
+        <joint name="front_pivot" class="bushing" pos=".014 0 .049" axis=".039 0 .028"/>
+        <geom name="front_hanger" size=".0095 .0545" euler="-90 0 0" mass=".100"/>
+        <geom name="front_axle" size=".004 .08763" euler="-90 0 0" mass=".050" material="steel"/>
+        <geom name="front_pivot" fromto=".014 0 .049 0 0 .002" size=".009" mass=".030"/>
+        <geom name="front_yoke" type="capsule" fromto="0 0 .003 -.025 0 .021" size=".011" mass=".030"/>
+        <replicate count="2" offset="0 .166 0">
+          <geom class="trim" type="mesh" mesh="nut" pos="0 -.083 0" material="steel"/>
+        </replicate>
+        <body pos="0 .0675 0" childclass="wheel">
+          <joint name="front_left"/><geom name="front_left"/>
+          <geom class="trim" type="mesh" mesh="classic" material="urethane"/>
+          <geom name="front_left_shoulder" size=".021 .015" mass=".016"/>
+          <geom class="trim" type="cylinder" size=".011 .012" euler="-90 0 0" material="steel"/>
+        </body>
+        <body pos="0 -.0675 0" childclass="wheel">
+          <joint name="front_right"/><geom name="front_right"/>
+          <geom class="trim" type="mesh" mesh="classic" material="urethane"/>
+          <geom name="front_right_shoulder" size=".021 .015" mass=".016"/>
+          <geom class="trim" type="cylinder" size=".011 .012" euler="-90 0 0" material="steel"/>
+        </body>
+      </body>
+    </body>
+  </worldbody>
+</mujoco>
