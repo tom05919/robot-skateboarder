@@ -1,0 +1,173 @@
+"""The learned ollie. Watch it and cue it yourself, or score it on recorded starts.
+
+  .venv/bin/mjpython -m src.skate                 # Space: ollie. R: start over. S: slow motion. P: shove. Esc: quit.
+  .venv/bin/python -m src.skate --score 100       # No window. Every attempt waits a random time before the cue.
+"""
+
+import argparse
+import collections
+import time
+from concurrent.futures import ProcessPoolExecutor
+
+import mujoco as mj
+import numpy as np
+
+from .events import flight, score
+from .g1 import build
+from .ride import HZ, SUBSTEPS, trial
+
+POLICY = "runs/m4/ollie_policy.npz"
+
+
+class Skater:
+    """The trained policy. It reads joint sensors, gyro, gravity direction and its own heading. It never reads the board."""
+
+    def __init__(self, path=POLICY, noise=0.0):
+        self.z = z = dict(np.load(path))
+        self.model = m = build()
+        joints = np.array([m.actuator(i).trnid[0] for i in range(m.nu)])
+        self.qadr, self.vadr = m.jnt_qposadr[joints], m.jnt_dofadr[joints]
+        self.pelvis, self.board = m.body("g1_pelvis").id, m.body("board").id
+        self.robot_q, self.robot_v = m.jnt_qposadr[m.body_jntadr[self.pelvis]], m.body_dofadr[self.pelvis]
+        self.board_v = m.joint("deck").dofadr[0]
+        self.enc = [(z[f"w.enc.{i}.weight"], z[f"w.enc.{i}.bias"]) for i in range(0, 20, 2) if f"w.enc.{i}.weight" in z]
+        self.dec = [(z[f"w.dec.{i}.weight"], z[f"w.dec.{i}.bias"]) for i in range(0, 20, 2) if f"w.dec.{i}.weight" in z]
+        self.noise, self.rng = noise, np.random.default_rng(0)
+        # Largest error of each sensor: joint angle, joint speed, gyro, gravity, own last command, heading.
+        self.error = np.concatenate([np.full(n, x) for n, x in zip((29, 29, 3, 3, 29, 2), (.01, .5, .2, .05, 0, .03))])
+        self.reset()
+
+    def reset(self, start=None, cue=None):
+        """`cue` is the time in seconds to begin the ollie. None waits for `self.cued`."""
+        self.frame, self.history, self.cued, self.cue = int(self.z["wait"]), None, False, cue
+        self.before = self.z["act"][0]
+        self.first = (self.z["start_q"], self.z["start_v"]) if start is None else (self.z["starts_q"][start], self.z["starts_v"][start])
+
+    def start(self, d, speed=0.0):
+        mj.mj_resetData(self.model, d)
+        d.qpos[:], d.qvel[:] = self.first
+        d.ctrl[:] = np.clip(self.z["q0"] + self.z["alpha"] * self.before, self.z["lo"], self.z["hi"])
+
+    @staticmethod
+    def _run(layers, x):
+        for i, (w, b) in enumerate(layers):
+            x = w @ x + b
+            if i < len(layers) - 1:
+                x = np.where(x > 0, x, np.expm1(np.minimum(x, 0)))
+        return x
+
+    def sensors(self, d):
+        quat, R = d.qpos[self.robot_q + 3:self.robot_q + 7], np.empty(9)
+        mj.mju_quat2Mat(R, quat)
+        R = R.reshape(3, 3)
+        facing = R[:2, 0] / np.linalg.norm(R[:2, 0])
+        o = np.concatenate((d.qpos[self.qadr] - self.z["q0"], d.qvel[self.vadr], d.qvel[self.robot_v + 3:self.robot_v + 6], -R[2], self.before, facing))
+        return o + self.noise * self.error * self.rng.uniform(-1, 1, len(o))
+
+    def __call__(self, d):
+        z, o = self.z, self.sensors(d)
+        self.history = np.tile(o, (int(z["hist"]), 1)) if self.history is None else np.vstack((self.history[1:], o))
+        if self.cue is not None and d.time >= self.cue:
+            self.cued = True
+        if self.cued and self.frame < z["hold"]:
+            self.frame = int(z["hold"])
+        norm = lambda x, n: np.clip((x - z[f"w.{n}.mean"]) / np.sqrt(z[f"w.{n}.var"] + 1e-4), -20, 20)
+        code = np.tanh(self._run(self.enc, norm(z["goal"][self.frame], "goal_norm")))
+        a = z["act"][self.frame] + self._run(self.dec, np.concatenate((code, norm(self.history, "obs_norm").ravel())))
+        self.before = np.clip(a, -20, 20)
+        if self.cued:
+            self.frame = min(self.frame + 1, len(z["act"]) - 1)
+        return np.clip(z["q0"] + z["alpha"] * self.before, z["lo"], z["hi"])
+
+
+def one(job):
+    path, i, disturbed = job
+    s, rng = Skater(path, noise=float(disturbed)), np.random.default_rng(5000 + i)
+    s.rng = np.random.default_rng(9000 + i)
+    wait = rng.uniform(0, 4)
+    s.reset(start=i, cue=wait)
+    push = None
+    if disturbed:
+        m = s.model  # Physics it was not told about, and one shove while waiting or riding away.
+        feet = [g for g in range(m.ngeom) if m.geom_priority[g] == 1]
+        m.geom_friction[feet, 0] = rng.uniform(.7, 1.1)
+        for name in ("front_pivot", "rear_pivot"):
+            k = rng.uniform(.75, 1.35)
+            m.jnt_stiffness[m.joint(name).id] *= k
+            m.dof_damping[m.joint(name).dofadr[0]] *= k
+        k = rng.uniform(.92, 1.08)
+        m.actuator_gainprm[:, 0] *= k
+        m.actuator_biasprm[:, 1] *= k
+        away = rng.uniform(0, 2 * np.pi)
+        pop = wait + (s.z["pop"] - s.z["hold"]) / 50
+        push = (rng.choice([rng.uniform(0, max(wait, .1)), pop + rng.uniform(.6, 1.5)]), .1, rng.uniform(20, 40) * np.array([np.cos(away), np.sin(away), 0]))
+    ride, speeds = 5., []
+
+    def act(d):
+        if .5 < d.time < wait:  # It should be standing still on the rolling board here, so any joint speed is shaking.
+            speeds.append(d.qvel[s.vadr].copy())
+        return s(d)
+    t = trial(s, act, 0., wait + (s.z["land"] - s.z["hold"]) / 50 + ride, push=push)
+    after = t[t.time_s > wait]
+    fell = t.foot_ground | t.body_ground
+    air = flight(after)
+    result = "fell before the cue" if fell[t.time_s <= wait].any() else score(after)
+    return result, bool(fell.any()), 0. if air is None else float(after.gap_m[slice(*air)].max(initial=0)), 0. if air is None else (air[1] - air[0]) / HZ, float(wait), \
+        float(np.sqrt(np.mean(np.square(speeds)))) if len(speeds) >= 25 else np.nan
+
+
+def judge(path, n, disturbed, first, workers=6):
+    with ProcessPoolExecutor(workers) as pool:
+        rows = list(pool.map(one, [(path, first + i, disturbed) for i in range(n)]))
+    wins = sum(r[0] == "ollie" for r in rows)
+    both = sum(r[0] == "ollie" and not r[1] for r in rows)
+    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} ollies landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
+    print("  " + ", ".join(f"{c} {k}" for k, c in collections.Counter(r[0] for r in rows).most_common()))
+    print(f"  median clearance {100 * np.median([r[2] for r in rows]):.1f} cm, median airtime {1000 * np.median([r[3] for r in rows]):.0f} ms, waits from 0 to 4 s before the cue")
+    print(f"  median shake {np.nanmedian([r[5] for r in rows]):.2f} rad/s of joint speed while waiting for the cue")
+
+
+def play(path):
+    import mujoco.viewer
+    s, state = Skater(path), {"slow": False, "reset": False, "push": 0}
+
+    def key(code):
+        if code == 32:
+            s.cued = True
+        elif code in (82, 257):
+            state["reset"] = True
+        elif code == 83:
+            state["slow"] = not state["slow"]
+        elif code == 80:
+            state["push"] = 5
+    d, torso = mj.MjData(s.model), s.model.body("g1_torso_link").id
+    s.start(d)
+    with mujoco.viewer.launch_passive(s.model, d, key_callback=key) as view:
+        view.cam.distance, view.cam.elevation, view.cam.azimuth = 2.8, -10, 100
+        due = time.time()
+        while view.is_running():
+            if state["reset"]:
+                s.reset()
+                s.start(d)
+                state["reset"] = False
+            d.ctrl[:] = s(d)
+            d.xfrc_applied[torso, 1] = 40 if state["push"] else 0
+            state["push"] = max(0, state["push"] - 1)
+            mj.mj_step(s.model, d, nstep=SUBSTEPS)
+            view.cam.lookat[:] = [d.qpos[0], d.qpos[1], .6]
+            view.sync()
+            due = max(due + .02 * (5 if state["slow"] else 1), time.time() - .1)  # Keep to the clock, but do not race to catch up.
+            time.sleep(max(0, due - time.time()))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument("--policy", default=POLICY)
+    parser.add_argument("--score", type=int, metavar="N", help="score N normal and N disturbed attempts instead of opening a window")
+    parser.add_argument("--first", type=int, default=200, help="first recorded start to use")
+    a = parser.parse_args()
+    if a.score:
+        judge(a.policy, a.score, False, a.first)
+        judge(a.policy, a.score, True, a.first + a.score)
+    else:
+        play(a.policy)
