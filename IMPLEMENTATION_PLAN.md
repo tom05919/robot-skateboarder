@@ -12,7 +12,7 @@
 | Next task | **M1, board mechanics on CPU.** Get a free skateboard rolling and popping in a deterministic, inspectable MuJoCo scene before adding the humanoid. |
 | First evidence to bring back | A repeatable headless check, a slow-motion side view or replay command, and a time series of tail contact, wheel contacts, deck pitch, and clearance. |
 | Compute | No jobs submitted or credits spent by this setup. Princeton Adroit access and about US$180 of Prime Intellect credits were reported by the owner. Availability, rates, balance, and installed software remain unverified. |
-| Open choices | Regular or goofy, exact board dimensions and mass distribution, final speed range, and reference authoring tool. Start regular, left foot forward, for initial diagrams if unspecified. Keep the stance explicit. |
+| Open choices | Regular or goofy, exact board dimensions and mass distribution, final speed range, and first usable expert clip. Start regular, left foot forward, for initial diagrams if unspecified. Record the actual stance of each clip. |
 | Blockers | None for CPU work. No working skateboard adaptation of BlinkMimic has been verified. |
 
 **Suggested first prompt in a fresh session**
@@ -27,7 +27,8 @@ Update this table as work proceeds. For each completed experiment, leave the com
 - **Core scope.** A full simulated humanoid, a physically independent skateboard, learned ollie and tre flip skills, and an interactive real-time demo that responds to changes while rolling. One policy per trick is fine. A single network is optional.
 - **Constraints.** MuJoCo only. No physical humanoid is available. The owner prefers trying BlinkMimic first. Keep compute modest and avoid long queues or paid sweeps until a small run shows progress.
 - **Useful intermediate skills.** A kickflip or shove-it can isolate a failure. Either can be skipped if the tre flip progresses directly. Mounting, pushing, steering, switch tricks, trick lines, and autonomous navigation can wait. Start on the board at a supplied forward speed.
-- **Reach goals only.** Personal video uploads, motion reconstruction, technique analysis, and coaching. No computer vision, web product, or human biomechanics work in the core milestones.
+- **Training references.** Automatically extract poses from expert footage and adapt them to the robot. The owner need not perform or film either trick. Skip building a keyframe editor. Keep manual work to review and small corrections.
+- **Reach goals only.** A product for personal video uploads, individual technique analysis, and coaching. Offline extraction of our own training references is part of the core project.
 
 This project is independent of the earlier camera augmentation work. That work varied the appearance of objects the robot often could not interact with. Here the board's motion actually changes what the robot must do. The useful idea carried forward is targeted practice on recoverable mistakes. VLA training, generative imagery, and self-distillation add no required dependency.
 
@@ -64,7 +65,7 @@ A reference is a guide to posture and timing. A proportional-derivative (PD) con
 | --- | --- | --- |
 | M1 | Board and contact tests | Does the pop survive a timestep change? |
 | M2 | G1 in a rolling stance | Can we initialize without artificial support? |
-| M3 | Ollie reference and a small training pilot | Can BlinkMimic predict useful contact effects, or should we use PPO? |
+| M3 | Automatically extract an ollie reference, then run a small pilot | Does the G1 reproduce the visible motion? Can BlinkMimic predict useful contact effects, or should we use PPO? |
 | M4 | Learned ollie | Does it leave the ground with the rider and roll away? |
 | M5 | Learned tre flip | Does it complete both rotations and a stable catch? |
 | M6 | Interactive demo | Do both skills still work in real time under variation? |
@@ -92,11 +93,19 @@ A reference is a guide to posture and timing. A proportional-derivative (PD) con
 
 **Exit check.** Demonstrate a short balanced hold and a slow rolling start with bounded joint targets and no artificial supports. Save a repeatable initialization for training. Check that an ordinary jump with the board left behind fails the trick scorer.
 
-### M3 — Make a reference and test BlinkMimic cheaply
+### M3 — Extract a motion reference from video and test BlinkMimic
 
 **Learn** how imitation guides exploration and where a learned dynamics model can give a controller bad advice.
 
-**Reference.** Hand-author an ollie first. Pick a handful of poses for setup, crouch, unloading, pop, front-foot guidance, leveling, catch, and compression. Use the owner's skateboarding judgment, side and overhead views, and optionally personal slow-motion footage as a visual guide. No upload or motion-capture pipeline is required. Use joint interpolation or inverse kinematics, check reach, velocities, foot intersections, and actuator feasibility, and preview at quarter speed. A reference around 1.4 seconds is a reasonable first sketch. Keep preparation and stabilization outside that window. [The Blind Skateboarder reference examples](https://aditya.bhatts.org/TheBlindSkateboarder/)
+**First experiment.** Convert one clear, full-body ollie clip into a G1 reference and inspect it before spending credits on training. The following pipeline is a proposal. Its accuracy on skateboarding footage is untested.
+
+1. **Select a clip.** Find a usable recording of a skilled skater, preferably with a fixed camera, a slightly oblique side view, the whole body and deck in frame, and an uninterrupted approach and landing. Screen candidates from [SkateboardML's ollie collection](https://github.com/LightningDrop/SkateboardML) for suitability and usage terms. Record source, stance, timestamps, capture rate and playback speed. Check for cuts, speed ramps, and mirrored footage. Use foot close-ups and slow-motion tutorials for cross-checks if the full body or real timing is missing.
+2. **Estimate the rider's motion.** Run pretrained [GVHMR](https://github.com/zju3dv/GVHMR) offline to estimate a 3D body sequence from the video. Overlay it on the original clip to catch swapped legs, drifting hips, and missing ankles. Keep original timestamps. No pose-model training is planned.
+3. **Track the deck separately.** Try [CoTracker](https://github.com/facebookresearch/co-tracker) to follow visible points near the nose, tail, rails, and trucks. Initialize points on a clear frame if needed. Use the tracks to estimate deck-relative foot placement and time the pop, release, catch, and landing. These are 2D tracks. Flag occluded frames and uncertain depth. Do not infer measured contact forces or a unique 3D deck trajectory from them.
+4. **Adapt to the G1.** Start with [GMR's GVHMR-to-robot workflow](https://github.com/YanjieZe/GMR#retargeting-from-gvhmr-to-robot) for the 29-actuator Unitree G1. Map joints by name to the M2 model. Refine scale, stance, root motion, and foot targets against the moving deck using joint-limited inverse kinematics. Avoid pinning feet to the floor or smoothing away the pop. Keep reliable body motion as the guide and downweight uncertain contact targets.
+5. **Check and export.** Restore real elapsed time before resampling to 50 Hz. Save the root trajectory, named joint angles and velocities, event times, confidence masks, source metadata, and any corrections. Convert into the pinned trainer's format and check the loaded sequence. Preview the source overlay and the G1 side by side at quarter speed. Check phase order, foot clearance, joint limits, speed spikes, and deck intersections. Compare timing at the original frame rate around the pop.
+
+**Reference acceptance.** Keep the first clip only if the setup, pop, flight, and landing are recognizable after retargeting. If tracking fails, try a cleaner clip, another view, or mask the unreliable interval. Avoid inventing unseen poses. A preview verifies timing and geometry only. MuJoCo attempts supply the actions and physical outcomes for learning. A pose sequence alone cannot show which motor commands will land the trick.
 
 **Unmodified smoke test.** On a scheduled Adroit GPU, use an isolated checkout of [BlinkMimic](https://github.com/fuyichen0725/blinkmimic). Record the revision, driver, GPU, memory, and resolved package versions. Review dataset terms before downloading anything. Inspect the current README and run its environment sanity test before one short training run. The upstream commands below are signposts from the reviewed release. They have not been run here and belong in the upstream checkout.
 
@@ -137,7 +146,7 @@ Continue with BlinkMimic if setup works and the model captures useful changes in
 
 **Learn** coupled rotation, exploration during brief contact, and the limits of feedback during flight.
 
-- Create a separate reference for setup, back-foot scoop through the tail pocket, front-foot flick and release, clearance, catch, and landing. Let the timing of scoop and flick overlap. Try the complete trick directly. Reuse the ollie setup and landing assets, but do not assume its weights or stance will transfer.
+- Reuse the M3 extraction pipeline on full-body tre flip footage. Check scoop, flick, release, catch, and landing timing against [Mitchie Brusco's tutorial](https://www.youtube.com/watch?v=QpZfDnZPNTM) and [Skateology slow motion](https://www.youtube.com/watch?v=QuOcEBS8Qfk). The scoop and flick may overlap. If board orientation is ambiguous, use only reliable timing and body targets. Let the simulator measure both rotations. Try the complete trick directly.
 - Reward progress toward **both** a backside 360° spin and one kickflip. Encourage the board to stay within reach, grip side up at catch, with the rider retaining the original stance and heading. Stop rewarding rotation once the target is reached. Penalize extra spins and wrong-direction flips in evaluation.
 - If rotation stalls, isolate the failure. Check a shove-it for missing scoop, a kickflip for missing roll, or a pre-catch reset for poor landing. Train a separate intermediate skill only when it resolves a specific problem.
 - Reject visual shortcuts. Distinguish the nose from the tail, view attempts from overhead and the side, and compare actual deck motion with measured rotations. A full turn returns to the initial orientation, so a final pose cannot prove the trick happened.

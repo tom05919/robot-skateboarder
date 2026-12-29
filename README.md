@@ -10,6 +10,6 @@ Train a simulated Unitree G1 to ollie and tre flip on a freely moving skateboard
 | Tre flip | One backside 360° board spin and one kickflip during the same jump, caught and ridden away |
 | Interactive demo | Trigger either trick while rolling, perturb the setup, reset, and replay in slow motion |
 
-Training starts with motion references and a small BlinkMimic pilot. PPO is the fallback if the learned dynamics struggle with the board. Video analysis and coaching are reach goals.
+The plan is to extract rider motion automatically from expert footage, track the deck separately, and adapt the motion to the G1. Test the first ollie reference in a small BlinkMimic pilot. PPO is the fallback if the learned dynamics struggle with the board. Personal video uploads and coaching are reach goals.
 
 This repository starts with planning documents. Setup and run commands will be added here as each piece is implemented and tested.
