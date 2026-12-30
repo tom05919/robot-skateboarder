@@ -18,7 +18,7 @@ from ..events import MIN_ROLL_M_S, flight
 from ..ride import HZ, SUBSTEPS
 from .body import FRONT, REAR, Body
 from .evaluate import attempt
-from .ref import load
+from .ref import load, stairs
 from .task import STEP, Task
 
 COLUMNS = ("front_foot", "rear_foot", "foot_ground", "body_ground", "tail_ground", "wheels", "deck_ground")  # In the order of FLAGS.
@@ -56,7 +56,8 @@ def main():
     parser.add_argument("--workers", type=int, default=6)
     args = parser.parse_args()
     raw = torch.load(args.policies[0], map_location="cpu", weights_only=False)["ref"]
-    ref = load(raw if isinstance(raw, list) else [raw], Body())
+    raw = raw if isinstance(raw, list) else [raw]
+    ref = load(raw, Body(stairs=stairs(raw)))
     task, parts = Task(ref.body, ref), getattr(ref, "parts", [ref])
     with ProcessPoolExecutor(args.workers) as pool:
         for k, part in enumerate(parts):
@@ -73,7 +74,7 @@ def main():
                     flaw = flaws(r, a["trace"])
                     if flaw:
                         rows.append(flaw | {"pay": reward[part.land - 1:part.land + 25].mean(), "result": r["result"]})
-                print(f"{part.trick}, {path}: {dict(collections.Counter(results).most_common())}")
+                print(f"{part.name}, {path}: {dict(collections.Counter(results).most_common())}")
             up = [x for x in rows if not x["fell"]]
             if not up:
                 continue

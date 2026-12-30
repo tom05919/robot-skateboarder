@@ -2,6 +2,8 @@
 
 import numpy as np
 
+from .stairs import RISE
+
 # The owner approved these limits on 2026-12-29, after an audit of the first version. TRAINING_LOG.md has the evidence.
 MIN_AIR_S, MIN_GAP_M, MAX_TURN = .10, .05, np.deg2rad(45)
 CATCH_S, RIDE_AWAY_S, MIN_ROLL_M_S = .10, 2.5, .05
@@ -67,8 +69,10 @@ def turned(trace, a, b):
     return heading[b] - heading[a], trace.flip_rad[b] - trace.flip_rad[a]
 
 
-def score(trace, trick="ollie", ride=RIDE_AWAY_S):
-    """Return the trick's name or the first reason it was not one. `ride` is how long the rider must stay in control after landing."""
+def score(trace, trick="ollie", ride=RIDE_AWAY_S, stairs=0):
+    """Return the trick's name or the first reason it was not one. `ride` is how long the rider must stay in control after landing.
+
+    With `stairs`, the pop must be on the platform, nothing may touch a step after that, and the landing is on the ground below."""
     t = trace.time_s
     steady = lambda flag: debounce(flag, t, gap=LAPSE_S)
     if (trace.foot_ground | trace.body_ground).any():
@@ -83,12 +87,15 @@ def score(trace, trick="ollie", ride=RIDE_AWAY_S):
     before = (t >= t[a] - .10) & (t <= t[a])
     if not trace.tail_ground[before].any():
         return "no tail strike before takeoff"
-    if airtime < MIN_AIR_S or trace.gap_m[a:b].max() < MIN_GAP_M:
+    # Measured from where it popped, so that rolling off an edge is not a pop.
+    if airtime < MIN_AIR_S or trace.gap_m[a:b].max() - stairs * RISE < MIN_GAP_M:
         return "weak pop"
     if rider_down < t[min(b, len(t) - 1)]:
         return "rider left the board"
     if b >= len(t):
         return "never landed"
+    if stairs and (trace.stairs[a:].any() or trace.x_m[a] > 0):
+        return "hit the stairs" if trace.stairs[a:].any() else "popped after the edge"
     if trick == "ollie":
         if abs(trace.spin_rad[b] - trace.spin_rad[a]) > MAX_TURN or abs(trace.flip_rad[b] - trace.flip_rad[a]) > MAX_TURN:
             return "wrong rotation"

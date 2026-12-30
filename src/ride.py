@@ -172,13 +172,15 @@ def trial(rider, policy, speed=0.0, seconds=5.0, push=None, noise=0.0, seed=0):
     if noise:
         d.qpos[rider.qadr] += rng.uniform(-noise, noise, m.nu)
     # Label every geom once, so each contact is just a pair of labels.
-    GROUND, WHEEL, TAIL, DECK, FRONT, REAR, BODY = range(1, 8)
+    GROUND, WHEEL, TAIL, DECK, FRONT, REAR, BODY, STAIR = range(1, 9)
     label = np.zeros(m.ngeom, int)
     wheels = {m.joint(w).bodyid[0] for w in WHEELS}
     for g in range(m.ngeom):
         name, body = m.geom(g).name, m.geom_bodyid[g]
         if name == "ground":
             label[g] = GROUND
+        elif name.startswith("stair"):
+            label[g] = STAIR
         elif body in wheels:
             label[g] = WHEEL
         elif m.body_rootid[body] == rider.board:
@@ -195,7 +197,8 @@ def trial(rider, policy, speed=0.0, seconds=5.0, push=None, noise=0.0, seed=0):
         d.xfrc_applied[torso, :3] = push[2] if push and push[0] <= d.time < push[0] + push[1] else 0
         mj.mj_step(m, d)
         pair = np.sort(label[d.contact.geom], axis=1) if d.ncon else np.empty((0, 2), int)
-        on = lambda a, b: bool(((pair[:, 0] == a) & (pair[:, 1] == b)).any())
+        touches = lambda a, b: bool(((pair[:, 0] == a) & (pair[:, 1] == b)).any())
+        on = lambda a, b: touches(a, b) or a == GROUND and touches(b, STAIR)  # Stairs are ground too.
         pitch, roll, yaw = angles(d.xmat[rider.board])
         wx, _, wz = d.qvel[rider.board_v + 3:rider.board_v + 6]  # Deck axes, so these never wrap.
         flip, spin = flip + wx * dt, spin + wz * dt
@@ -210,13 +213,13 @@ def trial(rider, policy, speed=0.0, seconds=5.0, push=None, noise=0.0, seed=0):
             d.xpos[rider.pelvis][2], d.xmat[rider.pelvis].reshape(3, 3)[2, 2],
             *(d.subtree_com[rider.pelvis] - d.xpos[rider.board])[:2], *place[0][:2], *place[1][:2],
             (abs(d.actuator_force) / m.actuator_forcerange[:, 1]).max(), max(0., -d.contact.dist.min()) if d.ncon else 0.,
-            on(WHEEL, BODY) or on(TAIL, BODY) or on(DECK, BODY),
+            on(WHEEL, BODY) or on(TAIL, BODY) or on(DECK, BODY), bool((pair[:, 1] == STAIR).any()),
         ))
     return np.rec.fromrecords(rows, names=[
         "time_s", "front_foot", "rear_foot", "foot_ground", "body_ground", "tail_ground", "wheels", "deck_ground",
         "gap_m", "pitch_rad", "roll_rad", "yaw_rad", "spin_rad", "flip_rad", "x_m", "y_m", "z_m", "vx_m_s",
         "pelvis_z_m", "upright", "com_x_m", "com_y_m", "front_x_m", "front_y_m", "rear_x_m", "rear_y_m",
-        "torque_share", "penetration_m", "body_deck",
+        "torque_share", "penetration_m", "body_deck", "stairs",
     ])
 
 

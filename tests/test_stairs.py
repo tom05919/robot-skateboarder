@@ -1,0 +1,156 @@
+"""Stairs: the physics, what training knows about them, the target motions, and the scorer."""
+import unittest
+from pathlib import Path
+
+import mujoco as mj
+import numpy as np
+
+from src.events import score
+from src.g1 import build
+from src.stairs import LANE, MOST, RISE, RUN, height
+from tests.test_ride import fake_ollie, fake_tre
+
+try:
+    import torch
+except ImportError:
+    torch = None
+if torch:
+    from src.train.body import FRONT, REAR, TAIL, WHEEL, Body
+    from src.train.ref import Ref, Refs, stairs
+    from src.train.sim import NativeSim, WarpSim
+    from src.train.task import ROLL, STEP, Task
+
+FLAT = [Path("runs/m3/ref/cue.npz"), Path("runs/m5/ref/tre_stand.npz")]
+CLIPS = [Path(f"runs/m6/ref/{t}_{n}.npz") for t in ("ollie", "tre_flip") for n in range(1, MOST + 1)]
+
+
+class GeometryTests(unittest.TestCase):
+    def test_height_matches_the_boxes(self):
+        m = build(stairs=True)
+        d, hit = mj.MjData(m), np.zeros(1, np.int32)
+        mj.mj_forward(m, d)
+        rng = np.random.default_rng(0)
+        for _ in range(300):
+            n = rng.integers(0, MOST + 1)
+            x, y = rng.uniform(-1.5, 1.5), n * LANE + rng.uniform(1.2, 2.5)  # Beside the robot, which stands in the flat lane.
+            if min(abs(x - k * RUN) for k in range(MOST)) < 1e-3:
+                continue
+            down = 5 - mj.mj_ray(m, d, [x, y, 5.], [0, 0, -1.], None, 1, -1, hit)
+            self.assertAlmostEqual(down, float(height(np.float64(x), np.float64(y))), places=6)
+
+    def test_the_robot_is_the_same(self):
+        a, b = build(), build(stairs=True)
+        self.assertEqual((a.nq, a.nv, a.nu), (b.nq, b.nv, b.nu))
+        np.testing.assert_array_equal(a.body_mass, b.body_mass)
+
+
+class ScorerTests(unittest.TestCase):
+    def down(self, make=fake_ollie, stairs=2, **changes):
+        """The hand-made trick, from a platform. The board is past the last step when it lands."""
+        t = make(**changes)
+        extra = {"stairs": np.zeros(len(t), bool), "x_m": 2. * (t.time_s - 1.) - .12}
+        extra.update({k: changes_(t.time_s, extra[k]) for k, changes_ in getattr(self, "more", {}).items()})
+        t.gap_m[t.gap_m > 0] += stairs * RISE
+        names = [*t.dtype.names, *extra]
+        return np.rec.fromarrays([*(t[k] for k in t.dtype.names), *extra.values()], names=names)
+
+    def test_accepts_clean_tricks_down_stairs(self):
+        for n in range(1, MOST + 1):
+            self.assertEqual(score(self.down(stairs=n), stairs=n), "ollie")
+            self.assertEqual(score(self.down(fake_tre, stairs=n), "tre flip", stairs=n), "tre flip")
+
+    def test_rolling_off_is_not_a_pop(self):
+        self.assertEqual(score(self.down(gap_m=lambda t, v: v * .2), stairs=2), "weak pop")
+
+    def test_touching_a_step_fails(self):
+        self.more = {"stairs": lambda t, v: v | (t > 1.34) & (t < 1.36)}
+        self.assertEqual(score(self.down(), stairs=2), "hit the stairs")
+
+    def test_popping_after_the_edge_fails(self):
+        self.more = {"x_m": lambda t, v: v + .3}
+        self.assertEqual(score(self.down(), stairs=2), "popped after the edge")
+
+
+@unittest.skipUnless(torch, "Training needs torch")
+class TrainingTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.body = Body(stairs=True)
+
+    def state(self, x, n, lift=0., pitch=0.):
+        q = self.body.start.copy()
+        q[[self.body.bq, self.body.rq]] += x
+        q[[self.body.bq + 1, self.body.rq + 1]] += n * LANE
+        q[[self.body.bq + 2, self.body.rq + 2]] += float(height(np.float64(x), np.float64(n * LANE))) + lift
+        mj.mju_axisAngle2Quat(q[self.body.bq + 3:self.body.bq + 7], np.array([0, 1., 0]), pitch)
+        return q
+
+    def test_heights_above_the_steps(self):
+        """What the learned dynamics are told about clearance must agree with MuJoCo's own distances, except beside a step's face."""
+        m, d = self.body.m, mj.MjData(self.body.m)
+        steps = [g for g in range(m.ngeom) if m.geom(g).name.startswith("stair") or m.geom(g).name == "ground"]
+        for x, n, lift, pitch in ((-2., 0, .1, 0.), (-2., 3, .1, 0.), (-2., 2, .1, -.4), (3., 3, .2, .3), (3., 1, .05, 0.)):
+            d.qpos[:] = self.state(x, n, lift, pitch)
+            mj.mj_kinematics(m, d)
+            s = self.body.read(torch.tensor(d.qpos, dtype=torch.float32)[None], torch.zeros(1, m.nv))
+            got = self.body.heights(s, True)[0]
+            for i, name in enumerate(("tail", "nose")):
+                near = steps if x < 0 else [m.geom("ground").id]  # MuJoCo can return 0 for a mesh and a box that are far apart.
+                want = min(mj.mj_geomDistance(m, d, g, m.geom(name).id, 9., None) for g in near)
+                self.assertAlmostEqual(float(got[i]), want, delta=1e-3)
+
+    def test_warp_matches_native_on_a_platform_and_off_its_edge(self):
+        states = [self.state(-2., 2), self.state(-2., 3, .08), self.state(-.15, 1, .03)]
+        q = torch.tensor(np.stack(states), dtype=torch.float32)
+        v = torch.zeros(3, self.body.m.nv)
+        v[:, [self.body.bv, self.body.rv]], v[:, self.body.wheel_v] = 1.5, 1.5 / float(self.body.wheel_r)
+        sims, still = (WarpSim(self.body, 3), NativeSim(self.body, 3)), (self.body.q0 + self.body.load).expand(3, 29)
+        seen = torch.zeros(3, 7, dtype=torch.bool)
+        for s in sims:
+            s.write(torch.ones(3, dtype=torch.bool), q, v)
+        for _ in range(8):
+            for s in sims:
+                s.step(still, still)
+            a, b = (self.body.read(s.qpos, s.qvel) for s in sims)
+            torch.testing.assert_close(a.bp, b.bp, atol=3e-3, rtol=0)
+            torch.testing.assert_close(a.q, b.q, atol=8e-3, rtol=0)
+            seen |= sims[1].flags
+        self.assertTrue(seen[:, [FRONT, REAR, WHEEL]].all())
+        self.assertFalse(sims[0].overflow.any())
+
+    @unittest.skipUnless(all(p.exists() for p in FLAT + CLIPS), "Write them with src.stair_clips")
+    def test_target_motions(self):
+        self.assertTrue(stairs([str(p) for p in FLAT + CLIPS]))
+        self.assertFalse(stairs(",".join(map(str, FLAT))))
+        flat = [Ref(str(p), self.body, world=True) for p in FLAT]
+        for i, path in enumerate(CLIPS):
+            r, n, base = Ref(str(path), self.body, world=True), i % 3 + 1, flat[i // 3]
+            with self.subTest(clip=path.name):
+                t, f = Task(self.body, r), torch.arange(r.T)
+                self.assertEqual((r.stairs, r.trick), (n, base.trick))
+                pay = t.reward(r.S, r.on, f, r.act[(f - 1).clamp(min=0)], r.act[(f - 2).clamp(min=0)]) / STEP
+                rolling = ~t.landed | (r.S.bv[:, 0] > ROLL)
+                self.assertGreater(pay[rolling].min(), .75)
+                self.assertFalse(t.over(r.S, r.on, f).any())
+                gap = self.body.heights(r.S, True).amin(-1)
+                self.assertGreater(gap[r.pop + 2:r.land - 1].min(), .02)  # Clear of every step on the way down.
+                self.assertLess(gap[:r.pop - 12].abs().max(), .006)       # And rolling on the platform before that.
+                self.assertLess(gap[r.land + 3:].abs().max(), .006)
+                self.assertGreater(r.S.bp[r.land, 0] - .4, (n - 1) * RUN)  # The tail lands past the last step.
+                # Well before the pop, the policy is told exactly what it is told on flat ground.
+                a, b = r.pop - 40, base.pop - 40
+                torch.testing.assert_close(r.goal[a], base.goal[b], atol=2e-2, rtol=0)
+
+    @unittest.skipUnless(all(p.exists() for p in CLIPS), "Write them with src.stair_clips")
+    def test_cue_comes_at_the_right_moment(self):
+        """However fast it rolls in, a start is placed so that the pop happens near the same spot."""
+        r = Ref(str(CLIPS[2]), self.body, world=True)
+        def pop(scale, seed=0):
+            q, v, change = r.start(0, np.random.default_rng(seed), scale)
+            return q[self.body.bq] - change["stance_x"] + v[self.body.bv] * r.pop / 50
+        for seed in range(20):
+            self.assertAlmostEqual(pop(1., seed), pop(0.), delta=.061)
+
+
+if __name__ == "__main__":
+    unittest.main()

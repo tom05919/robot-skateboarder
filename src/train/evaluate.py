@@ -14,9 +14,10 @@ import torch
 
 from ..events import flight, score
 from ..ride import HZ, trial
+from ..stairs import RISE
 from .body import DT, Body
 from .nets import HIST, Policy, grow
-from .ref import Ref
+from .ref import Ref, stairs
 from .rot import mv, quat_mat
 from .sim import NOMINAL, sample_variants, vary
 from .task import OBS, SENSOR_NOISE, SENSOR_SIZES, sense
@@ -71,8 +72,9 @@ class Start:
 def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None, trick=0, full=False):
     """One full attempt. Returns its result as plain numbers and the replay arrays. `full` keeps every physics step of the trace."""
     torch.set_num_threads(1)
-    body = Body()
-    control = Controller(torch.load(path, map_location="cpu", weights_only=False), body, trick)
+    file = torch.load(path, map_location="cpu", weights_only=False)
+    body = Body(stairs=stairs(file["ref"]))
+    control = Controller(file, body, trick)
     r, rng = control.ref, np.random.default_rng(seed)
     q, v, change = r.start(0, rng, scale)
     physics = sample_variants(2, 10_000 + seed)[1] if varied else NOMINAL.copy()
@@ -82,7 +84,7 @@ def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None, trick
     air = flight(t)
     off = slice(*air) if air is not None else slice(0, 0)
     fell = t.foot_ground | t.body_ground
-    out = {"seed": seed, "result": score(t, r.trick), "won": score(t, r.trick) == r.trick, "airtime": (off.stop - off.start) / HZ, "clearance": float(t.gap_m[off].max(initial=0)),
+    out = {"seed": seed, "result": score(t, r.trick, stairs=r.stairs), "won": score(t, r.trick, stairs=r.stairs) == r.trick, "airtime": (off.stop - off.start) / HZ, "clearance": max(0., float(t.gap_m[off].max(initial=0)) - r.stairs * RISE),
            "strike": bool(t.tail_ground[:off.start or None].any()), "fell_at": float(t.time_s[fell.argmax()]) if fell.any() else np.inf,
            "tail_pitch": float(np.degrees(t.pitch_rad.max())), "end_speed": float(t.vx_m_s[-1]), "torque": float(t.torque_share.max()),
            **{k: np.round(x, 4).tolist() if np.ndim(x) else round(float(x), 4) for k, x in change.items()}, "physics": np.round(physics, 3).tolist()}

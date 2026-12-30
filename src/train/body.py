@@ -9,6 +9,7 @@ import torch
 from ..board import WHEELS
 from ..g1 import build
 from ..ride import HZ, START, SUBSTEPS
+from ..stairs import LANE, MOST, RUN, height
 from .rot import axis_mat, mat_quat, mm, mv, quat_mat, tv
 
 DT = .02
@@ -59,7 +60,7 @@ def contact_table(m):
     board, kind = m.body("board").id, []
     for g in range(m.ngeom):
         name, body = m.geom(g).name, m.geom_bodyid[g]
-        kind.append("ground" if name == "ground" else "wheel" if body in wheels else
+        kind.append("ground" if name == "ground" or name.startswith("stair") else "wheel" if body in wheels else
                     ("tail" if name == "tail" else "deck") if m.body_rootid[body] == board else
                     "front" if name.startswith("g1_left_foot") else "rear" if name.startswith("g1_right_foot") else "body")
     bits = {("front", "deck"): FRONT, ("front", "tail"): FRONT, ("rear", "deck"): REAR, ("rear", "tail"): REAR,
@@ -74,9 +75,9 @@ def contact_table(m):
 
 
 class Body:
-    def __init__(self, device="cpu", model=None):
-        self.device = device
-        self.m = m = model or build(HZ)
+    def __init__(self, device="cpu", model=None, stairs=False):
+        self.device, self.stairs = device, stairs
+        self.m = m = model or build(HZ, stairs)
         m.opt.enableflags &= ~int(mj.mjtEnableBit.mjENBL_ENERGY)  # Bookkeeping only. Skipping it saves time.
         f = lambda x: torch.tensor(np.array(x), dtype=torch.float32, device=device)
         joints = m.actuator_trnid[:, 0]
@@ -165,15 +166,29 @@ class Body:
         slide = V + torch.linalg.cross(W, arm) - s.bv.unsqueeze(-2) - torch.linalg.cross(s.bw.unsqueeze(-2).expand_as(off), off)
         return tv(bR, off), mm(bR.transpose(-1, -2), R), tv(bR, slide)
 
-    def heights(self, s):
-        """Lowest point above the ground of the tail, nose and each wheel. Ignores the few mm that a truck can tilt."""
+    def heights(self, s, steps=False):
+        """Lowest point above the ground of the tail, nose and each wheel. Ignores the few mm that a truck can tilt.
+        With `steps`, above the stairs underneath each of them."""
         up = s.bR[..., 2, :]
         z = s.bp[..., 2:3]
-        kicks = z + (self.kicks * up[..., None, None, :]).sum(-1).amin(-1)
+        points = z[..., None] + (self.kicks * up[..., None, None, :]).sum(-1)
+        if steps:
+            ahead = s.bR[..., 0, :]
+            points = points - height(s.bp[..., 0:1, None] + (self.kicks * ahead[..., None, None, :]).sum(-1), s.bp[..., 1:2, None])
+        kicks = points.amin(-1)
         lean = up[..., 1:2].abs().clamp(max=.999)
         reach = torch.sqrt(1 - lean ** 2)
         wheels = z + (self.wheels * up.unsqueeze(-2)).sum(-1) - torch.maximum(.025 * reach + .00725 * lean, .021 * reach + .015 * lean)
+        if steps:
+            wheels = wheels - height(s.bp[..., 0:1] + (self.wheels * ahead.unsqueeze(-2)).sum(-1), s.bp[..., 1:2])
         return torch.cat((kicks, wheels), -1)
+
+    def ahead(self, s):
+        """What the learned dynamics must know about the stairs: how many there are, where each edge is, and the height below."""
+        x, y = s.bp[..., 0:1], s.bp[..., 1:2]
+        there = (y / LANE).round() > torch.arange(MOST, device=x.device)
+        edge = torch.tanh((x - RUN * torch.arange(MOST, device=x.device)) / .2)
+        return torch.cat((there.float(), there * edge, s.bp[..., 2:] - height(x, y)), -1)
 
     def read(self, qpos, qvel):
         """Simulator arrays to State. Free-joint angular velocity is stored in body axes."""

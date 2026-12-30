@@ -101,7 +101,7 @@ class NativeSim:
 
 
 class WarpSim:
-    def __init__(self, body, n, variants=None, contacts=96, rows=320, convex=16, **_):
+    def __init__(self, body, n, variants=None, contacts=96, rows=320, convex=None, **_):
         import mujoco_warp as mjw
         import warp as wp
         wp.config.log_level = wp.LOG_WARNING
@@ -111,7 +111,7 @@ class WarpSim:
         with wp.ScopedDevice(self.device):
             self.m, self.varied = self._model(body.m, [vary(body.m, v) for v in x], pick)
             self.m.opt.warn_overflow = False  # Counted in `overflow` instead of printed by every world.
-            self.d = d = mjw.make_data(body.m, nworld=n, nconmax=contacts, njmax=rows, nccdmax=min(convex, contacts))
+            self.d = d = mjw.make_data(body.m, nworld=n, nconmax=contacts, njmax=rows, nccdmax=min(convex or (48 if body.stairs else 16), contacts))  # Wheels on a step need the general solver, wheels on flat ground do not.
             self.xi = torch.tensor(x[pick], device=self.device)
             self.late = wp.array(x[pick][:, 5].astype(np.int32), dtype=wp.int32)
             self.table = wp.array(body.table, dtype=wp.int32)

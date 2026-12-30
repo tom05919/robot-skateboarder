@@ -8,6 +8,7 @@ import mujoco as mj
 import numpy as np
 
 from .board import ASSETS, WHEELS
+from .stairs import add as add_stairs
 
 G1 = ASSETS / "g1"
 # mjlab v1.6.2. Training in M3 uses this same robot, so masses, feet and gains match.
@@ -41,9 +42,11 @@ def download():
             mesh.write_bytes(urlopen(f"{SOURCE}assets/{name}", timeout=60).read())
 
 
-def build(hz=1600):
+def build(hz=1600, stairs=False):
     """The M1 board plus a free G1 with torque-limited position motors. Nothing joins them but contact."""
     spec = mj.MjSpec.from_file(str(ASSETS / "board.xml"))
+    if stairs:
+        add_stairs(spec)
     robot = mj.MjSpec.from_file(str(G1 / "g1.xml"))
     for geom in robot.geoms:
         if re.match(r"(left|right)_foot\d_collision", geom.name):

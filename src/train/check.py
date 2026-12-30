@@ -14,7 +14,7 @@ import torch
 from .body import DECK, FLAGS, FRONT, REAR, TAIL, WHEEL, Body, State
 from .env import Env
 from .nets import OUT, Policy, World
-from .ref import Ref
+from .ref import Ref, stairs
 from .rot import heading, mm
 from .task import OBS, Task
 
@@ -27,7 +27,7 @@ def load(path, device, native, worlds, seed, threads):
     file = torch.load(path, map_location=device, weights_only=False)
     if file["algo"] != "wm":
         raise ValueError("This checkpoint has no learned dynamics")
-    args, body = SimpleNamespace(**file["args"]), Body(device)
+    args, body = SimpleNamespace(**file["args"]), Body(device, stairs=stairs(file["ref"]))
     task = Task(body, Ref(file["ref"], body))
     env = Env(task, worlds, native, seed, probes=0, threads=threads)
     pi, wm = Policy(OBS, task.goal_dim, args.pi_hidden).to(device), World(task.feature_dim, env.xi.shape[-1], args.wm_hidden).to(device)

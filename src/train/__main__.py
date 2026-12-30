@@ -16,7 +16,7 @@ from .body import DT, Body
 from .env import Env
 from .nets import grow
 from .ppo import PPO
-from .ref import load
+from .ref import load, stairs
 from .task import OBS, SMOOTH, Task
 from .wm import WorldTrainer
 
@@ -97,14 +97,14 @@ def train(args):
 
     last = out / "last.pt"
     old = torch.load(last, map_location=args.device, weights_only=False) if args.resume and last.exists() else None
-    body = Body(args.device)
+    body = Body(args.device, stairs=stairs(args.ref))
     ref = load(args.ref, body)
     task = Task(body, ref, args.smooth)
     env = Env(task, args.num_envs, args.native, args.seed + (old["iteration"] if old else 0), scale=args.start_noise, shares=args.shares, shoves=args.shoves,
               threads=args.threads, contacts=args.contacts, rows=args.rows)
     say(f"{time.strftime('%F %T')} {json.dumps(vars(args))}")
     for r in getattr(ref, "parts", [ref]):
-        say(f"{r.trick}: clip {r.clip} frames, pop {r.pop}, catch {r.catch}, land {r.land}, board rises {r.rise * 100:.1f} cm, an attempt is lost "
+        say(f"{r.name}: clip {r.clip} frames, pop {r.pop}, catch {r.catch}, land {r.land}, board rises {r.rise * 100:.1f} cm, an attempt is lost "
             f"if the board is {r.miss * 100:.1f} cm too low or has {r.miss_clear * 100:.1f} cm too little clearance, {ref.stuck:.1%} of starts overlap")
     if args.device.startswith("cuda"):
         say(f"{torch.cuda.get_device_name()}, {torch.cuda.mem_get_info()[1] / 2 ** 30:.0f} GB")

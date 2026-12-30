@@ -114,7 +114,7 @@ class Env:
         self.air = torch.where(up, self.air + 1, 0.)
         self.struck |= (touch[:, TAIL] > 0) & (self.best < 4)
         self.best = torch.maximum(self.best, self.air)
-        self.peak = torch.where(up, torch.maximum(self.peak, self.body.heights(n).amin(-1)), self.peak)
+        self.peak = torch.where(up, torch.maximum(self.peak, self.body.heights(n, self.body.stairs).amin(-1)), self.peak)
         flew = (self.best >= 4) & (self.peak >= .05) & self.struck
         self.landed |= flew & (touch[:, [FRONT, REAR, WHEEL]].amin(-1) > 0) & ~over & (f1 >= r.catches[f1])
         row = torch.stack((torch.ones_like(self.peak), self.age + 1., (f1 >= r.pops[f1]).float(), flew.float(), self.landed.float(),

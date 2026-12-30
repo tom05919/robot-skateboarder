@@ -69,10 +69,11 @@ class Task:
         p, R, slide = b.feet(s)
         corner = p.unsqueeze(-2) + mv(R.unsqueeze(-3), b.corners)
         grip = torch.clamp(.0052 + (corner[..., 0].abs() - .238) * .325, min=.0125)
-        near = torch.cat((torch.tanh((corner[..., 2] - grip).flatten(-2) / .01), torch.tanh(b.heights(s) / .01)), -1)
+        near = torch.cat((torch.tanh((corner[..., 2] - grip).flatten(-2) / .01), torch.tanh(b.heights(s, b.stairs) / .01)), -1)
         return torch.cat((s.p[..., 2:], six(mm(H.transpose(-1, -2), s.R)), tv(s.R, s.v), tv(s.R, s.w), s.q, s.qd,
                           s.bp[..., 2:], tv(H, s.bp - s.p), six(mm(H.transpose(-1, -2), s.bR)), tv(s.bR, s.bv), tv(s.bR, s.bw),
-                          tv(s.bR, s.v - s.bv), s.tq, s.tqd, p.flatten(-2), six(R).flatten(-2), slide.flatten(-2), near), -1)
+                          tv(s.bR, s.v - s.bv), s.tq, s.tqd, p.flatten(-2), six(R).flatten(-2), slide.flatten(-2), near,
+                          *([b.ahead(s)] if b.stairs else [])), -1)
 
     def critic(self, s, f, xi):
         r, b = self.ref, self.body

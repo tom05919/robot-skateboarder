@@ -5,6 +5,7 @@ and store the numbers. Then rewrite the last table of TRAINING_LOG.md from every
 """
 
 import argparse
+import collections
 import json
 from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
@@ -25,9 +26,9 @@ SIZE = (640, 360)
 RULE = 2  # Which version of the scorer judged a row. The first one watched for 1 s and failed on single instants.
 
 
-def film(path, q, lines):
+def film(path, q, lines, stairs=False):
     """Real time, one attempt."""
-    m = build()
+    m = build(stairs=stairs)
     m.vis.global_.offwidth, m.vis.global_.offheight = SIZE
     d, camera, font = mj.MjData(m), mj.MjvCamera(), ImageFont.load_default(size=17)
     camera.distance, camera.elevation, camera.azimuth = 2.6, -8, 100
@@ -68,16 +69,16 @@ def joints():
     return m.jnt_dofadr[[m.actuator(i).trnid[0] for i in range(m.nu)]]
 
 
-def record(path, run, attempts, pool):
+def record(path, run, attempts, pool, clips=True):
     """One row and one clip per trick. A policy that knows several gets the trick added to its run's name."""
     file = torch.load(path, map_location="cpu", weights_only=False)
     many = file["ref"] if isinstance(file["ref"], list) else [file["ref"]]
     for i, ref in enumerate(many):
-        name = f"{run} {str(ref['trick']) if 'trick' in ref else 'ollie'}" if len(many) > 1 else run
-        one(path, name, {**file, "ref": ref}, attempts, pool, i)
+        name = f"{run} {str(ref['trick']) if 'trick' in ref else 'ollie'}{' down ' + str(int(ref['stairs'])) if 'stairs' in ref else ''}" if len(many) > 1 else run
+        one(path, name, {**file, "ref": ref}, attempts, pool, i, clips)
 
 
-def one(path, run, file, attempts, pool, trick):
+def one(path, run, file, attempts, pool, trick, clips=True):
     rows = list(pool.map(job, [(str(path), SEED + i, trick) for i in range(attempts)]))
     results, shakes = [r for r, _ in rows], [r["shake"] for r, _ in rows if r["shake"] is not None]
     board = np.array(file["ref"]["board_pos"])[:, 2]
@@ -90,7 +91,9 @@ def one(path, run, file, attempts, pool, trick):
     row["shake_before_rad_s"] = round(float(np.median(early)), 3) if early else None
     row["clip"] = f"{run.replace(' ', '-')}_{row['iteration']:06d}.mp4"
     shake = "" if row["shake_rad_s"] is None else f"   shake {row['shake_rad_s']:.2f} rad/s"
-    film(STORE / row["clip"], rows[0][1], [f"{run}, iteration {row['iteration']}", f"landed {row['landed']} of {attempts}{shake}", f"this one: {row['first_result']}"])
+    row["results"] = dict(collections.Counter(r["result"] for r in results))
+    if clips:
+        film(STORE / row["clip"], rows[0][1], [f"{run}, iteration {row['iteration']}", f"landed {row['landed']} of {attempts}{shake}", f"this one: {row['first_result']}"], "stairs" in file["ref"])
     with open(STORE / "checkpoints.jsonl", "a") as f:
         f.write(json.dumps(row) + "\n")
     print(json.dumps(row), flush=True)
@@ -102,11 +105,12 @@ def main():
     parser.add_argument("--run", required=True)
     parser.add_argument("--attempts", type=int, default=20)
     parser.add_argument("--workers", type=int, default=4)
+    parser.add_argument("--no-clips", action="store_true", help="only score, which is much faster on a machine with no graphics card")
     a = parser.parse_args()
     STORE.mkdir(parents=True, exist_ok=True)
     with ProcessPoolExecutor(a.workers) as pool:
         for path in a.policies:
-            record(Path(path), a.run, a.attempts, pool)
+            record(Path(path), a.run, a.attempts, pool, not a.no_clips)
     table()
 
 

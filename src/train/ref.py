@@ -11,7 +11,7 @@ HOLD = 25  # Frames of steady rolling added after the clip.
 AHEAD = (1, 2, 3, 4, 6, 8, 12, 16)  # Future reference frames shown to the policy.
 # Largest random change to a starting state. Metres, radians, and per second.
 NOISE = {"legs": .03, "upper": .06, "joint_speed": .2, "tilt": .03, "stance_x": .015, "stance_y": .01, "stance_yaw": .04,
-         "speed": .2, "drift": .05, "spin": .2}
+         "speed": .2, "drift": .05, "spin": .2, "early": .06}
 
 
 def rates(x, forward, backward):
@@ -66,7 +66,9 @@ class Ref:
             f(a["root_pos"]), quat_mat(f(a["root_quat"])), f(rates(a["root_pos"], *calm)), f(turning(a["root_quat"], *calm)),
             f(a["joint_pos"]), f(rates(a["joint_pos"], *calm)), f(a["board_pos"]), quat_mat(f(a["board_quat"])),
             f(rates(a["board_pos"], *hit)), f(turning(a["board_quat"], *hit)), f(zero), f(zero))
-        self.trick = str(raw["trick"]) if "trick" in raw else "ollie"
+        self.trick, self.stairs = str(raw["trick"]) if "trick" in raw else "ollie", int(raw.get("stairs", 0))
+        self.name = f"{self.trick} down {self.stairs}" if self.stairs else self.trick
+        self.extra = float(raw.get("extra", 0))  # How much faster than on flat ground this clip rolls in.
         if "qvel" in raw:  # A planned motion knows its exact speeds, which matters for a board that turns 25 degrees per step.
             known = np.isfinite(raw["qvel"]).all(1).nonzero()[0]
             exact = body.read(f(raw["qpos"][known]), f(raw["qvel"][known]))
@@ -112,7 +114,7 @@ class Ref:
         each = lambda x: torch.full((self.T,), x, device=dev)
         self.flips, self.last = each(not level), each(self.T - 1)
         self.pops, self.catches, self.lands, self.misses, self.clear_misses = (each(x) for x in (self.pop, self.catch, self.land, self.miss, self.miss_clear))
-        self.firsts, self.clips, self.tricks = torch.zeros(1, dtype=torch.long, device=dev), torch.tensor([n], device=dev), [self.trick]
+        self.firsts, self.clips, self.tricks = torch.zeros(1, dtype=torch.long, device=dev), torch.tensor([n], device=dev), [self.name]
 
     def place(self, s, links):
         """Link poses and velocities relative to the board's position, heading and speed."""
@@ -126,8 +128,10 @@ class Ref:
         s, t = self.S, torch.arange(self.T, device=self.body.device)
         ahead = (t[:, None] + torch.tensor(AHEAD, device=t.device)).clamp(max=self.T - 1)
         H = heading(s.R).unsqueeze(1)
-        poses = torch.cat((tv(H, s.p[ahead] - s.p[:, None]), six(mm(H.transpose(-1, -2), s.R[ahead])),
-                           tv(s.R[ahead], s.v[ahead]), tv(s.R[ahead], s.w[ahead]), s.q[ahead], .1 * s.qd[ahead]), -1).flatten(1)
+        # The policy cannot feel how fast it rolls, and a faster roll-in is the same trick. So its instructions leave the extra speed out.
+        more = torch.tensor([self.extra, 0., 0.], device=t.device)
+        poses = torch.cat((tv(H, s.p[ahead] - s.p[:, None] - more * ((ahead - t[:, None]) * DT).unsqueeze(-1)), six(mm(H.transpose(-1, -2), s.R[ahead])),
+                           tv(s.R[ahead], s.v[ahead] - more), tv(s.R[ahead], s.w[ahead]), s.q[ahead], .1 * s.qd[ahead]), -1).flatten(1)
         clock = (t - self.pop).float()[:, None] * DT  # Bumps in time, narrow enough to place a push within a few frames.
         bumps = torch.exp(-((clock - torch.arange(-.4, .81, .06, device=t.device)) / .05) ** 2)
         return torch.cat((poses, bumps), -1)
@@ -163,6 +167,9 @@ class Ref:
         v[b.bv:b.bv + 3] = pick(s.bv) + along * change["speed"]
         v[b.bv + 3:b.bv + 6] = local(q[b.bq + 3:b.bq + 7], pick(s.bw))
         v[b.wheel_v] = v[b.bv:b.bv + 3] @ along / b.wheel_r
+        if self.stairs:  # The cue comes at the right moment for the speed it has, give or take, or it would pop in the wrong place.
+            change["early"] = u("early") - change["speed"] * max(self.pop - frame, 0) * DT
+            q[[b.bq, b.rq]] += change["early"]
         change["overlap"] = self.separate(q)
         return q, v, change
 
@@ -216,11 +223,17 @@ class Refs(Ref):
         self.links = tuple(torch.cat(x) for x in zip(*(p.links for p in parts)))
         self.turns, self.course = True, parts[0].course
         self.firsts, self.clips = torch.tensor(begin, device=dev), torch.tensor([p.clip for p in parts], device=dev)
-        self.clip, self.tricks = self.T, [p.trick for p in parts]
+        self.clip, self.tricks = self.T, [p.name for p in parts]
 
     def start(self, frame, rng, scale=1.0):
         k = int(np.searchsorted(self.begin, frame, "right")) - 1
         return self.parts[k].start(frame - self.begin[k], rng, scale)
+
+
+def stairs(source):
+    """Whether any of these clips needs the world with stairs in it."""
+    many = source.split(",") if isinstance(source, str) else source if isinstance(source, (list, tuple)) else [source]
+    return any("stairs" in (np.load(x) if isinstance(x, str) else x) for x in many)
 
 
 def load(source, body):

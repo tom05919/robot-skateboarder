@@ -10,7 +10,7 @@ import torch
 
 from .body import Body
 from .nets import HIST, grow
-from .ref import Ref
+from .ref import Ref, stairs
 from .task import OBS
 
 
@@ -21,7 +21,7 @@ def main():
     parser.add_argument("--starts", type=int, default=400, help="recorded starting states to include")
     a = parser.parse_args()
     file = torch.load(a.policy, map_location="cpu", weights_only=False)
-    body = Body()
+    body = Body(stairs=stairs(file["ref"]))
     w, tricks, data = grow(file["policy"], OBS), [], {}
     for raw in file["ref"] if isinstance(file["ref"], list) else [file["ref"]]:
         ref = Ref(raw, body)
@@ -34,9 +34,9 @@ def main():
             hold += 1
         one = dict(goal=goal, act=ref.act.numpy(), wait=wait, hold=hold, pop=ref.pop, land=ref.land, start_q=q, start_v=v,
                    starts_q=np.array([s[0] for s in starts]), starts_v=np.array([s[1] for s in starts]))
-        data |= {f"{ref.trick}.{k}": x for k, x in one.items()}
-        tricks.append(ref.trick)
-        print(f"{a.out}: {ref.trick}, {len(goal)} frames, pops {(ref.pop - hold) * .02:.2f} s after the cue, {a.starts} recorded starts")
+        data |= {f"{ref.name}.{k}": x for k, x in one.items()} | {f"{ref.name}.stairs": ref.stairs}
+        tricks.append(ref.name)
+        print(f"{a.out}: {ref.name}, {len(goal)} frames, pops {(ref.pop - hold) * .02:.2f} s after the cue, {a.starts} recorded starts")
     np.savez_compressed(a.out, tricks=tricks, q0=body.q0.numpy(), alpha=body.alpha.numpy(), lo=body.lo.numpy(), hi=body.hi.numpy(), hist=HIST,
                         iteration=file["iteration"], **data, **{f"w.{k}": x.numpy() for k, x in w.items()})
 
