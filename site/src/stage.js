@@ -78,25 +78,33 @@ export class Riders {
 
 // A picture on the page: its own scene and camera, drawn into the given canvas.
 export class Picture {
-  constructor(canvas, { shadow = 6 } = {}) {
+  // A plain picture has no yard. The robots stand on the page itself, with only their shadows.
+  constructor(canvas, { shadow = 6, plain = false } = {}) {
+    this.plain = plain;
     this.canvas = canvas;
     this.context = canvas.getContext("2d");
     this.scene = new THREE.Scene();
-    this.scene.background = sky("#b4bdbf", "#dcdcd4");
-    this.scene.fog = new THREE.Fog(HAZE, 14, 78);
+    if (!plain) {
+      this.scene.background = sky("#b9c6cc", "#e6e6de");
+      this.scene.fog = new THREE.Fog(HAZE, 14, 78);
+    }
     this.camera = new THREE.PerspectiveCamera(24, 1, 0.1, 120);
     this.camera.up.set(0, 0, 1);
-    this.spot = new Spot(this.scene);
+    if (plain) {
+      const ground = new THREE.Mesh(new THREE.PlaneGeometry(60, 60), new THREE.ShadowMaterial({ color: 0x1a2226, opacity: 0.26 }));
+      ground.receiveShadow = true;
+      this.scene.add(ground);
+    } else this.spot = new Spot(this.scene);
     // One hard light, like a flash beside the camera, a low sun on the school, and enough sky to see into the shadows.
-    this.flash = new THREE.DirectionalLight(0xfffaf0, 2.5);
+    this.flash = new THREE.DirectionalLight(0xfffaf0, plain ? 1.9 : 2.5);
     this.flash.castShadow = true;
     this.flash.shadow.mapSize.set(2048, 2048);
     Object.assign(this.flash.shadow.camera, { left: -shadow, right: shadow, top: shadow, bottom: -shadow, near: 1, far: 40 });
     this.flash.shadow.bias = -0.0004;
     this.flash.shadow.normalBias = 0.012;
-    this.fill = new THREE.DirectionalLight(0xffffff, 0.85);  // Low, from the camera, so the underside of a flipping board is not lost.
+    this.fill = new THREE.DirectionalLight(0xffffff, plain ? 0.55 : 0.85);  // Low, from the camera, so the underside of a flipping board is not lost.
     this.fill.position.set(0.5, -8, 0.6);
-    this.scene.add(this.fill, this.flash, this.flash.target, new THREE.HemisphereLight(0xe4eaec, 0x7d8482, 1.35));
+    this.scene.add(this.fill, this.flash, this.flash.target, new THREE.HemisphereLight(0xe4eaec, plain ? 0x5d6769 : 0x7d8482, plain ? 1.05 : 1.35));
     this.light([0, 0]);
   }
 
@@ -117,16 +125,18 @@ export class Picture {
     if (!w || !h) return;
     if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
     if (!renderer) {
-      renderer = new THREE.WebGLRenderer({ antialias: true });
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
       renderer.shadowMap.enabled = true;
       renderer.shadowMap.type = THREE.PCFShadowMap;
       renderer.toneMapping = THREE.NeutralToneMapping;
       renderer.setPixelRatio(1);
     }
     renderer.setSize(w, h, false);
+    renderer.setClearColor(0, 0);
     this.camera.aspect = w / h;
     this.camera.updateProjectionMatrix();
     renderer.render(this.scene, this.camera);
+    this.context.clearRect(0, 0, w, h);
     this.context.drawImage(renderer.domElement, 0, 0);
   }
 }

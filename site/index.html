@@ -8,83 +8,67 @@
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
-<header class="hero">
+<nav class="menu" aria-label="Sections">
+  <a class="menu-home" href="#top">Tre flip</a>
+  <div class="menu-links">
+    <a href="#skate">Skate it</a><a href="#practice">Practice</a><a href="#judge">Judge</a><a href="#predictions">Predictions</a><a href="#results">Results</a><a href="#about">About</a>
+  </div>
+</nav>
+
+<header class="hero" id="top">
   <canvas class="hero-picture" id="hero" role="img" aria-label="A robot doing a tre flip in a schoolyard, frozen as a photo sequence from crouch to ride away"></canvas>
   <div class="hero-words">
     <h1>A robot learned to <span class="spin" id="spin" aria-label="tre flip"></span></h1>
-    <div class="hero-side">
-      <p>The board spins all the way round and flips once, and the feet have to find it again. This is the first humanoid tre flip we could find, in simulation.</p>
-      <a class="button" href="#skate">Skate it yourself</a>
-    </div>
-    <label class="scrub"><span>Drag to move through the trick</span><input type="range" id="scrub" min="0" max="1000" value="1000"></label>
+    <p>The first humanoid tre flip we could find, in simulation.</p>
+    <label class="scrub"><span class="hidden">Move through the trick</span><input type="range" id="scrub" min="0" max="1000" value="1000"></label>
   </div>
 </header>
 
 <main>
 <section class="skate" id="skate">
+  <canvas id="live" tabindex="0" aria-label="Live robot on a skateboard. Press T for a tre flip, O for an ollie."></canvas>
   <div class="skate-head">
     <h2>Your turn</h2>
-    <p>The trained policy and the physics it was tested in, both running in your browser. Drag across the robot to shove it.</p>
+    <p>The trained policy, running live in your browser. Drag across the robot to shove it.</p>
   </div>
-  <div class="skate-view">
-    <canvas id="live" tabindex="0" aria-label="Live robot on a skateboard. Press T for a tre flip, O for an ollie."></canvas>
-    <p class="verdict" id="verdict" role="status">Loading the physics</p>
-    <svg class="arrow" id="arrow" aria-hidden="true"><line/><circle r="7"/></svg>
-  </div>
+  <p class="verdict" id="verdict" role="status">Loading the physics</p>
+  <svg class="arrow" id="arrow" aria-hidden="true"><line/><circle r="7"/></svg>
   <div class="controls">
-    <button class="button" id="do-tre" disabled>Tre flip</button>
-    <button class="button" id="do-ollie" disabled>Ollie</button>
+    <div class="go"><button class="button" id="do-tre" disabled>Tre flip</button><button class="button" id="do-ollie" disabled>Ollie</button></div>
     <fieldset class="speeds"><legend>Speed</legend>
       <label><input type="radio" name="speed" value="0.25">¼</label><label><input type="radio" name="speed" value="0.5">½</label><label><input type="radio" name="speed" value="1" checked>1</label>
     </fieldset>
-    <label class="switch"><input type="checkbox" id="feel"> Hide the board, like it is for the robot</label>
+    <label class="switch"><input type="checkbox" id="feel"> Hide the board</label>
     <p class="tally" id="tally"></p>
   </div>
 </section>
 
-<section class="practice">
-  <div class="lead">
-    <h2>Same start, eight tries</h2>
-    <p>Every row begins in exactly the same position. Only the practice changes. A thousand robots practised at once, so eight and a half days of skating took about seven hours.</p>
-  </div>
+<section class="practice" id="practice">
+  <h2>Same start, eight tries</h2>
+  <p class="lead">Every row begins in exactly the same position. Only the practice changes.</p>
   <div id="rows"></div>
 </section>
 
-<section class="lean">
-  <div class="lead">
-    <h2>It landed, then froze in a limbo</h2>
-    <p>The motion it copied came from a search that only had to stay up for one second. So it leaned back after landing and held that pose. Now it copies a landing that absorbs, then stands up, and it learned the new one within minutes.</p>
+<section class="judge" id="judge">
+  <h2>The judge was wrong too</h2>
+  <p class="lead">It checked the feet once, a tenth of a second after touchdown. One foot was up for 12 thousandths of a second right then, so a good landing failed.</p>
+  <div class="split">
+    <div id="contact"></div>
+    <table>
+      <caption>Landed out of 30, same attempts</caption>
+      <thead><tr><th scope="col"></th><th scope="col">Old judge</th><th scope="col">New judge</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">The run we nearly dropped</th><td>5</td><td>28</td></tr>
+        <tr><th scope="row">An early ollie</th><td>14</td><td>30</td></tr>
+        <tr><th scope="row">Our favourite at the time</th><td>21</td><td>13</td></tr>
+      </tbody>
+    </table>
   </div>
-  <div class="pair">
-    <figure><canvas id="lean-old" role="img" aria-label="The old landing, leaning far back"></canvas><figcaption>Before</figcaption></figure>
-    <figure><canvas id="lean-new" role="img" aria-label="The new landing, standing up straight"></canvas><figcaption>After</figcaption></figure>
-  </div>
-  <label class="scrub"><span id="lean-time">Drag through the landing</span><input type="range" id="lean-scrub" min="0" max="1000" value="820"></label>
 </section>
 
-<section class="judge">
-  <div class="lead">
-    <h2>For a while, the judge was the problem</h2>
-    <p>The first judge looked at the feet once, a tenth of a second after touchdown. This landing was good, but the back foot was off the board for 12 thousandths of a second right then, so it failed.</p>
-  </div>
-  <div id="contact"></div>
-  <table>
-    <caption>Landings out of 30, for the same attempts</caption>
-    <thead><tr><th scope="col">Policy</th><th scope="col">First judge</th><th scope="col">New judge</th></tr></thead>
-    <tbody>
-      <tr><th scope="row">Tre flips, the run we nearly threw away</th><td>5</td><td>28</td></tr>
-      <tr><th scope="row">Ollies, an early save</th><td>14</td><td>30</td></tr>
-      <tr><th scope="row">Tre flips, our favourite at the time</th><td>21</td><td>13</td></tr>
-    </tbody>
-  </table>
-  <p class="aside">The new judge forgives slips shorter than a twentieth of a second and watches for two and a half seconds. The favourite turned out to fall over just after the first judge stopped looking.</p>
-</section>
-
-<section class="dream">
-  <div class="lead">
-    <h2>Most of its practice never happened</h2>
-    <p>While it skated, a second network learned to predict what the robot and board would do next. The policy then practised inside those predictions. The blue robots are what that network expected, looking ahead from one moment just before the pop. By the landing it's off by about 10 centimeters.</p>
-  </div>
+<section class="dream" id="predictions">
+  <h2>Most of its practice never happened</h2>
+  <p class="lead">A second network learned to predict the skating, and the policy practised inside those predictions. Blue is what it expected, looking ahead from just before the pop.</p>
   <canvas id="dream" role="img" aria-label="Predicted robots drawn over the simulated ones through a tre flip"></canvas>
   <dl class="amounts">
     <div style="--share:1.6%"><dt>In the simulator</dt><dd>8.5 days</dd></div>
@@ -92,33 +76,26 @@
   </dl>
 </section>
 
-<section class="test">
-  <div class="lead">
-    <h2>The final test</h2>
-    <p>One policy, 400 attempts, all from starts it had never been scored on. In half of them the sensors were noisy, the friction, trucks, weight and motors were changed, and someone shoved it.</p>
-  </div>
+<section class="test" id="results">
+  <h2>The final test</h2>
+  <p class="lead">400 attempts from starts it had never been scored on. Disturbed means noisy sensors, changed physics and a shove.</p>
   <div id="boards"></div>
 </section>
 
 <section class="crowd">
-  <div class="lead">
-    <h2>784 robots, one policy</h2>
-    <p>Each one is its own attempt from its own start. All 401 ollies landed, and 382 of the 383 tre flips. The miss is left in.</p>
-  </div>
-  <video id="crowd" muted loop playsinline controls preload="none" poster="./media/crowd.jpg"></video>
+  <video id="crowd" muted loop playsinline preload="none" poster="./media/crowd.jpg" aria-label="784 robots doing ollies and tre flips together"></video>
+  <div class="crowd-words"><h2>784 robots, one policy</h2><p>401 of 401 ollies and 382 of 383 tre flips landed.</p></div>
 </section>
 </main>
 
-<footer>
-  <div class="lead">
-    <h2>What this isn't</h2>
-    <p>No real robot has done this. It all happens in simulation, where the board, the floor and the motors are models. The robot can't push, steer or set itself up for the next tre flip either.</p>
-  </div>
+<footer id="about">
+  <h2>What this isn't</h2>
+  <p class="lead">No real robot has done this. The board, the floor and the motors are all simulated, and the robot can't push, steer or set up for its next tre flip.</p>
   <div class="notes">
     <div><h3>Others you should see</h3>
-      <p><a href="https://aditya.bhatts.org/TheBlindSkateboarder/">The Blind Skateboarder</a> does kickflips, shove-its and ollies on a real robot, without seeing the board. <a href="https://arxiv.org/abs/2612.13867">Trick lines from Waterloo</a> chains four tricks in simulation with one policy.</p></div>
+      <p><a href="https://aditya.bhatts.org/TheBlindSkateboarder/">The Blind Skateboarder</a> does kickflips on a real robot. <a href="https://arxiv.org/abs/2612.13867">Trick lines from Waterloo</a> chains four tricks in simulation.</p></div>
     <div><h3>Built with</h3>
-      <p><a href="https://mujoco.org">MuJoCo</a> for the physics, here and in training. The learning method follows <a href="https://github.com/fuyichen0725/blinkmimic">BlinkMimic</a>. The robot is a model of the Unitree G1. The yard is our own, after Wallenberg in San Francisco.</p></div>
+      <p><a href="https://mujoco.org">MuJoCo</a> for the physics, <a href="https://github.com/fuyichen0725/blinkmimic">BlinkMimic</a> for the learning method, and a model of the Unitree G1. The yard is ours, after Wallenberg in San Francisco.</p></div>
   </div>
 </footer>
 <script type="module" src="/src/main.js"></script>

@@ -121,7 +121,6 @@ def main():
     show("unaided", FINAL, 1, control=Unaided)
     for i in (586, 983, 1392, 2492, 4154, 8695):
         show(f"at{i}", f"runs/m5/tre_scratch/policy_{i:06d}.pt", 0)
-    show("lean", "runs/m5/both_skips/policy_016482.pt", 1)
     judge_story()
     imagined(sys.argv[1])
     OUT.joinpath("attempts.bin").write_bytes(data)

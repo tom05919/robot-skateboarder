@@ -90,8 +90,8 @@ export function live(base) {
     eye = eye ? [eye[0] + (at[0] - eye[0]) * 0.14, eye[1] + (at[1] - eye[1]) * 0.05] : at;
     picture.spot.follow(eye[0]);
     picture.light(eye);
-    const narrow = canvas.clientWidth < 740;
-    picture.look(eye, { distance: 5.6, height: 1.35, angle: -84, fov: narrow ? 36 : 27, aim: 0.78 });
+    const narrow = canvas.clientWidth < 620;
+    picture.look(eye, { distance: 8.2, height: 1.7, angle: -84, fov: narrow ? 34 : 27, aim: 1.22 });
     const want = $("#feel").checked ? 0 : 1;
     shown += Math.sign(want - shown) * Math.min(Math.abs(want - shown), 0.08);
     riders.boards(shown);

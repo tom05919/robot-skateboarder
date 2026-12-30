@@ -632,3 +632,7 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | sturdy tre flip | 37851 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.03 | `sturdy-tre-flip_037851.mp4` |
 | sturdy ollie | 38258 | 2 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `sturdy-ollie_038258.mp4` |
 | sturdy tre flip | 38258 | 2 | 20/20 | 20/20 | 20/20 | 25.5 cm | 0.03 | `sturdy-tre-flip_038258.mp4` |
+| sturdy ollie | 38665 | 2 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.01 | `sturdy-ollie_038665.mp4` |
+| sturdy tre flip | 38665 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.03 | `sturdy-tre-flip_038665.mp4` |
+| sturdy ollie | 39071 | 2 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.01 | `sturdy-ollie_039071.mp4` |
+| sturdy tre flip | 39071 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `sturdy-tre-flip_039071.mp4` |

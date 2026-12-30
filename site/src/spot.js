@@ -3,7 +3,7 @@
 import * as THREE from "three";
 
 export const PERIOD = 26;
-const TIERS = 4, RISE = 1.34 / TIERS, DEPTH = 6.86 / TIERS, FRONT = 3.3, WIDE = 17, TOP = FRONT + TIERS * DEPTH, WALL = TOP + 21, TALL = 6.4;
+const TIERS = 4, RISE = 1.34 / TIERS, DEPTH = 6.86 / TIERS, FRONT = 3.3, WIDE = 17, TOP = FRONT + TIERS * DEPTH, WALL = TOP + 24, TALL = 3.3;
 
 const random = (seed) => () => (seed = (seed * 16807) % 2147483647) / 2147483647;
 
@@ -67,11 +67,11 @@ const lip = () => paint(1024, 64, (x, w, h) => {
   }
 });
 
-const facade = () => paint(1040, 400, (x, w, h) => {
-  const r = random(9), bays = 8, floors = 2, bay = w / bays, high = h / floors;
+const facade = () => paint(1040, 206, (x, w, h) => {
+  const r = random(9), bays = 8, floors = 1, bay = w / bays, high = h / floors;
   x.fillStyle = "#d9cfb8";
   x.fillRect(0, 0, w, h);
-  speckle(x, w, h, 5000, 0.5, r);
+  speckle(x, w, h, 2600, 0.5, r);
   for (let f = 0; f < floors; f++) {
     x.fillStyle = "#b9ac90";
     x.fillRect(0, f * high + high - 16, w, 10);
@@ -139,6 +139,7 @@ export class Spot {
   constructor(scene) {
     const m = parts();
     this.group = new THREE.Group();
+    this.marks = [];  // The painted court lines, which can be left out where words go on the ground.
     const map = m.asphalt.clone();
     map.wrapS = map.wrapT = THREE.RepeatWrapping;
     map.repeat.set(PERIOD / 5.2, PERIOD / 5.2);
@@ -159,6 +160,7 @@ export class Spot {
       marks.position.set(0, -2.6, 0.002);
       marks.receiveShadow = true;
       one.add(marks);
+      this.marks.push(marks);
       for (let i = 0; i < TIERS; i++) {
         const front = FRONT + i * DEPTH, high = RISE * (i + 1);
         box(one, WIDE, DEPTH, high, -3, front + DEPTH / 2, high / 2, m.step);
