@@ -43,8 +43,9 @@ class Task:
         self.course = ref.course
         self.ref_tilt = mm(self.course(s.bR).transpose(-1, -2), s.bR)
         t = torch.arange(ref.T, device=dev)
-        self.riding = (t < ref.pop - 10) | (t > ref.land + 10)
+        self.riding = (t < ref.pops - 10) | (t > ref.lands + 10)
         self.usual = torch.cat((torch.zeros(1, 29, device=dev), ref.act[1:] - ref.act[:-1]))
+        self.usual[ref.firsts] = 0  # Nothing comes before a trick's first frame, not even the end of another trick.
         self.feature_dim = self.features(s).shape[-1]
         self.critic_dim = self.critic(s, torch.arange(ref.T, device=dev), torch.zeros(ref.T, len(RANGES), device=dev)).shape[-1]
 
@@ -91,6 +92,8 @@ class Task:
         dv = tv(H, s.bv) - tv(self.course(g.bR[f]), g.bv[f])
         up = s.R[..., 2, :] - g.R[f][..., 2, :]
         want = lambda x: torch.stack([x[..., i] for i in (FRONT, REAR, TAIL, WHEEL)], -1)
+        flips = r.flips[f]
+        spin = ((tv(s.bR, s.bw) - tv(g.bR[f], g.bw[f])) ** 2).sum(-1)
         off = torch.relu(want(touch) - want(r.on_hi[f])) + torch.relu(want(r.on_lo[f]) - want(touch))
         k = {
             "foot_place": (trust * both(((foot - r.sole_p[f]) ** 2).sum(-1), .03, .12) + 1 - trust).mean(-1),
@@ -99,9 +102,8 @@ class Task:
             "deck_clear": both((b.heights(s).amin(-1).clamp(min=0) - r.clear[f]) ** 2, .03, .1),
             "deck_tilt": both(gap2(mm(H.transpose(-1, -2), s.bR), self.ref_tilt[f]), .2, .7),
             "deck_speed": .5 * near(dv[..., 2] ** 2, .6) + .5 * near((dv[..., :2] ** 2).sum(-1), .5),
-            "deck_spin": both(((tv(s.bR, s.bw) - tv(g.bR[f], g.bw[f])) ** 2).sum(-1), 4., 12.) if r.turns
-            else near(((tv(s.bR, s.bw) - tv(g.bR[f], g.bw[f])) ** 2).sum(-1), 4.),
-            "deck_heading": both(gap2(s.bR, g.bR[f]), .4, 1.2) if r.turns else both(gap2(H, heading(g.bR[f])), .15, .6),
+            "deck_spin": torch.where(flips, both(spin, 4., 12.), near(spin, 4.)),
+            "deck_heading": torch.where(flips, both(gap2(s.bR, g.bR[f]), .4, 1.2), both(gap2(heading(s.bR), heading(g.bR[f])), .15, .6)),
             "body_place": near(((P - r.links[0][f]) ** 2).sum(-1).mean(-1), .2),
             "body_angle": near(gap2(R, r.links[1][f]).mean(-1), .5),
             "body_speed": near(((V - r.links[2][f]) ** 2).sum(-1).mean(-1), 1.),
@@ -125,19 +127,19 @@ class Task:
         """Signed margins, positive once an attempt is lost, each in units of how soft its edge is in imagination."""
         reach, low = self.ref.drift(s, f)
         g = self.ref.S
-        if self.ref.turns:  # Compare the whole rotation with the reference, and feet only while they belong on the deck.
-            reach = reach * (self.ref.trust[f] > .5)
-            off = torch.sqrt(gap2(s.bR, g.bR[f]).clamp(min=0) + 1e-6)  # Rounding can make a zero gap slightly negative.
-            over, round_ = (off - 1.4) / .1, (off - 1.4) / .1
-        else:
-            over, round_ = (.2 - s.bR[..., 2, 2]) / .04, (gap2(heading(s.bR), heading(g.bR[f])) - .75) / .1
+        # If the board flips, compare its whole rotation with the reference, and feet only while they belong on the deck.
+        flips = self.ref.flips[f]
+        reach = reach * ((self.ref.trust[f] > .5) | ~flips[..., None])
+        off = (torch.sqrt(gap2(s.bR, g.bR[f]).clamp(min=0) + 1e-6) - 1.4) / .1  # Rounding can make a zero gap slightly negative.
+        over = torch.where(flips, off, (.2 - s.bR[..., 2, 2]) / .04)
+        round_ = torch.where(flips, off, (gap2(heading(s.bR), heading(g.bR[f])) - .75) / .1)
         return torch.stack((
             ((s.p[..., 2] - g.p[f][..., 2]).abs() - .25) / .02,                   # Rider too low or too high.
             ((s.R[..., 2, 2] - g.R[f][..., 2, 2]).abs() - .4) / .04,              # Rider tipping over.
             (reach.amax(-1) - .25) / .02,                                         # A foot far from its place on the deck.
             over,                                                                 # Board on its side or upside down.
-            (low - self.ref.miss) / .01,                                          # Board left on the ground.
-            (self.ref.clear[f] - self.body.heights(s).amin(-1) - self.ref.miss_clear) / .01,  # Nose up, but no air under it.
+            (low - self.ref.misses[f]) / .01,                                          # Board left on the ground.
+            (self.ref.clear[f] - self.body.heights(s).amin(-1) - self.ref.clear_misses[f]) / .01,  # Nose up, but no air under it.
             (touch[..., FOOT_GROUND] - .5) / .1, (touch[..., BODY_GROUND] - .5) / .1,
             round_), -1)                                                          # Board turned about 50 degrees from its path.
 

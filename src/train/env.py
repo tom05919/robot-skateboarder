@@ -27,27 +27,33 @@ class Env:
         self.before, self.history = zeros(29), zeros(HIST, OBS)
         self.full, self.struck, self.landed = (zeros(dtype=torch.bool) for _ in range(3))
         self.air, self.best, self.peak = zeros(), zeros(), zeros()
-        bins = (self.ref.clip - 1) // BIN + 1
+        r = self.ref
+        self.count = len(r.tricks)
+        self.trick = torch.arange(n, device=dev) % self.count  # Each world practices one trick.
+        bins = (r.clip - 1) // BIN + 1
+        middle = torch.arange(bins, device=dev) * BIN + BIN // 2
+        self.mine = torch.stack([(middle >= a) & (middle < a + c + BIN // 2) for a, c in zip(r.firsts, r.clips)]).float()
         self.lost, self.seen = torch.ones(bins, device=dev), torch.full((bins,), 20., device=dev)
-        self.tally = torch.zeros(2, len(STAGES), device=dev)  # Full attempts with exploration noise, then probes.
+        self.tally = torch.zeros(2 * self.count, len(STAGES), device=dev)  # Per trick, full attempts with exploration noise, then probes.
         self.why = torch.zeros(len(CAUSES), device=dev)  # What ended attempts. One attempt can have several causes.
         self.top, self.bad = torch.zeros((), device=dev), torch.zeros((), device=dev)
         self.reset(torch.ones(n, dtype=torch.bool, device=dev))
 
     def frames(self):
         """Where each reset starts: the first frame, shortly before a common failure, or anywhere."""
-        n, dev, clip = self.n, self.device, self.ref.clip
+        n, dev = self.n, self.device
+        first, clip = self.ref.firsts[self.trick], self.ref.clips[self.trick]
         rate = self.lost / self.seen.clamp(min=1)
         lead = torch.zeros_like(rate)
         lead[:-1] += rate[1:]
         lead[:-2] += rate[2:]
         lead[0] += rate[0]
-        section = torch.multinomial(lead + 1e-6, n, replacement=True)
+        section = torch.multinomial((lead + 1e-6) * self.mine, n, replacement=True)[self.trick, torch.arange(n, device=dev)]
         near = section * BIN + torch.randint(BIN, (n,), device=dev)
-        anywhere = torch.randint(clip - BIN, (n,), device=dev)
+        anywhere = first + (torch.rand(n, device=dev) * (clip - BIN)).long()
         u = torch.rand(n, device=dev)
-        f = torch.where(u < FAILING, near.clamp(max=clip - 1), anywhere)
-        return torch.where(self.probe | (u > 1 - FIRST), 0, f)
+        f = torch.where(u < FAILING, torch.maximum(torch.minimum(near, first + clip - 1), first), anywhere)
+        return torch.where(self.probe | (u > 1 - FIRST), first, f)
 
     def reset(self, mask):
         f = self.frames()
@@ -56,8 +62,9 @@ class Env:
         k = mask[:, None]
         self.f = torch.where(mask, f, self.f)
         self.age = torch.where(mask, 0, self.age)
-        self.before = torch.where(k, self.ref.act[(f - 1).clamp(min=0)], self.before)
-        self.full = torch.where(mask, f == 0, self.full)
+        first = self.ref.firsts[self.trick]
+        self.before = torch.where(k, self.ref.act[torch.maximum(f - 1, first)], self.before)
+        self.full = torch.where(mask, f == first, self.full)
         for x in (self.struck, self.landed):
             x &= ~mask
         for x in (self.air, self.best, self.peak):
@@ -72,10 +79,10 @@ class Env:
         self.sim.step(t.target(a), t.target(before))
         n, touch = self.body.read(self.sim.qpos, self.sim.qvel).map(torch.clone), self.sim.flags.float()
         ok = (flat(n).abs() < 200).all(-1)  # False for NaN too. An exploded world is dropped, never learned from.
-        f1 = (f + 1).clamp(max=r.T - 1)
+        f1 = r.next[f]
         margins = t.lost(n, touch, f1)
         reward, over = torch.where(ok, t.reward(n, touch, f1, a, before), 0.), (margins > 0).any(-1) | ~ok
-        done = over | (f1 >= r.T - 1)
+        done = over | (f1 >= r.last[f1])
         out = {"s": s, "n": n, "a": a, "before": before, "f": f, "f1": f1, "touch": touch, "reward": reward, "over": over, "done": done,
                "ok": ok, "age": self.age}
         self.why += (margins > 0).sum(0)
@@ -92,11 +99,11 @@ class Env:
         self.best = torch.maximum(self.best, self.air)
         self.peak = torch.where(up, torch.maximum(self.peak, self.body.heights(n).amin(-1)), self.peak)
         flew = (self.best >= 4) & (self.peak >= .05) & self.struck
-        self.landed |= flew & (touch[:, [FRONT, REAR, WHEEL]].amin(-1) > 0) & ~over & (f1 >= r.catch)
-        row = torch.stack((torch.ones_like(self.peak), self.age + 1., (f1 >= r.pop).float(), flew.float(), self.landed.float(),
+        self.landed |= flew & (touch[:, [FRONT, REAR, WHEEL]].amin(-1) > 0) & ~over & (f1 >= r.catches[f1])
+        row = torch.stack((torch.ones_like(self.peak), self.age + 1., (f1 >= r.pops[f1]).float(), flew.float(), self.landed.float(),
                            (self.landed & ~over).float(), self.peak, self.struck.float()), -1)
         ends = (done & self.full)[:, None] * row
-        self.tally += torch.stack(((ends * ~self.probe[:, None]).sum(0), (ends * self.probe[:, None]).sum(0)))
+        self.tally.index_add_(0, self.trick + self.count * self.probe, ends)
         self.top = torch.maximum(self.top, (self.peak * (done & self.full)).amax())
         self.bad += (~ok).sum()
         section = (f1 // BIN).clamp(max=len(self.lost) - 1)
@@ -107,8 +114,10 @@ class Env:
         """Progress since the last report, as plain numbers. The only place that waits for the GPU."""
         total = self.tally.tolist()
         out = {}
-        for name, row in zip(("explore", "probe"), total):
+        names = [f"{kind} {t}" if self.count > 1 else kind for kind in ("explore", "probe") for t in self.ref.tricks]
+        for name, row in zip(names, total):
             count = max(row[0], 1)
+            out.setdefault("groups", []).append(name)
             out[name] = {k: (v if k == "attempts" else v / count) for k, v in zip(STAGES, row)}
         out.update(top=float(self.top), bad=int(self.bad), overflow=int((self.sim.overflow != 0).sum()),
                    slots=float(self.sim.used) / self.sim.slots,

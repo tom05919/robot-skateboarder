@@ -16,7 +16,7 @@ from .body import DT, Body
 from .env import Env
 from .nets import grow
 from .ppo import PPO
-from .ref import Ref
+from .ref import load
 from .task import OBS, SMOOTH, Task
 from .wm import WorldTrainer
 
@@ -95,13 +95,14 @@ def train(args):
     last = out / "last.pt"
     old = torch.load(last, map_location=args.device, weights_only=False) if args.resume and last.exists() else None
     body = Body(args.device)
-    ref = Ref(args.ref, body)
+    ref = load(args.ref, body)
     task = Task(body, ref, args.smooth)
     env = Env(task, args.num_envs, args.native, args.seed + (old["iteration"] if old else 0), scale=args.start_noise,
               threads=args.threads, contacts=args.contacts, rows=args.rows)
     say(f"{time.strftime('%F %T')} {json.dumps(vars(args))}")
-    say(f"clip {ref.clip} frames, pop {ref.pop}, catch {ref.catch}, land {ref.land}, board rises {ref.rise * 100:.1f} cm, an attempt is lost "
-        f"if the board is {ref.miss * 100:.1f} cm too low or has {ref.miss_clear * 100:.1f} cm too little clearance, {ref.stuck:.1%} of starts overlap")
+    for r in getattr(ref, "parts", [ref]):
+        say(f"{r.trick}: clip {r.clip} frames, pop {r.pop}, catch {r.catch}, land {r.land}, board rises {r.rise * 100:.1f} cm, an attempt is lost "
+            f"if the board is {r.miss * 100:.1f} cm too low or has {r.miss_clear * 100:.1f} cm too little clearance, {ref.stuck:.1%} of starts overlap")
     if args.device.startswith("cuda"):
         say(f"{torch.cuda.get_device_name()}, {torch.cuda.mem_get_info()[1] / 2 ** 30:.0f} GB")
     trainer = (WorldTrainer if args.algo == "wm" else PPO)(env, args)
@@ -149,7 +150,7 @@ def train(args):
             now = time.time()
             each, mark, history = (now - mark) / args.log_every, now, []
             text = [f"it {i} {(now - began) / 60:.1f}min {each * 1000:.0f}ms/it {steps / 1e6:.2f}M steps {per / each:.0f}/s"]
-            for name in ("probe", "explore"):
+            for name in reversed(r["groups"]):
                 x = r[name]
                 text.append(f"{name} n{x['attempts']:.0f} len {x['length'] * DT:.2f}s pop {x['pop']:.0%} strike {x['strike']:.0%} air {x['air']:.0%} "
                             f"catch {x['catch']:.0%} finish {x['finish']:.0%} clear {x['clearance'] * 100:.1f}cm")

@@ -48,9 +48,10 @@ def film(path, q, lines):
 
 
 def job(args):
-    path, seed = args
-    out, log = attempt(path, seed)
+    path, seed, trick = args
+    out, log = attempt(path, seed, trick=trick)
     raw = torch.load(path, map_location="cpu", weights_only=False)["ref"]
+    raw = raw[trick] if isinstance(raw, list) else raw
     land = int(round(float(raw["t_land"]) / DT))
     # Shake: how fast the joints move in the last second, when the robot should be standing still on a rolling board.
     # It can be calm there and still shake before the ollie, so the half second before the crouch is kept too.
@@ -68,8 +69,16 @@ def joints():
 
 
 def record(path, run, attempts, pool):
+    """One row and one clip per trick. A policy that knows several gets the trick added to its run's name."""
     file = torch.load(path, map_location="cpu", weights_only=False)
-    rows = list(pool.map(job, [(str(path), SEED + i) for i in range(attempts)]))
+    many = file["ref"] if isinstance(file["ref"], list) else [file["ref"]]
+    for i, ref in enumerate(many):
+        name = f"{run} {str(ref['trick']) if 'trick' in ref else 'ollie'}" if len(many) > 1 else run
+        one(path, name, {**file, "ref": ref}, attempts, pool, i)
+
+
+def one(path, run, file, attempts, pool, trick):
+    rows = list(pool.map(job, [(str(path), SEED + i, trick) for i in range(attempts)]))
     results, shakes = [r for r, _ in rows], [r["shake"] for r, _ in rows if r["shake"] is not None]
     board = np.array(file["ref"]["board_pos"])[:, 2]
     row = {"run": run, "iteration": int(file["iteration"]), "minutes": round(float(file["minutes"]), 1), "algo": file["algo"], "attempts": attempts,
@@ -79,7 +88,7 @@ def record(path, run, attempts, pool):
            "shake_rad_s": round(float(np.median(shakes)), 3) if shakes else None, "first_result": results[0]["result"]}
     early = [r["shake_before"] for r in results if r["shake_before"] is not None]
     row["shake_before_rad_s"] = round(float(np.median(early)), 3) if early else None
-    row["clip"] = f"{run}_{row['iteration']:06d}.mp4"
+    row["clip"] = f"{run.replace(' ', '-')}_{row['iteration']:06d}.mp4"
     shake = "" if row["shake_rad_s"] is None else f"   shake {row['shake_rad_s']:.2f} rad/s"
     film(STORE / row["clip"], rows[0][1], [f"{run}, iteration {row['iteration']}", f"landed {row['landed']} of {attempts}{shake}", f"this one: {row['first_result']}"])
     with open(STORE / "checkpoints.jsonl", "a") as f:

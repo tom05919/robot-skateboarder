@@ -34,8 +34,9 @@ def turning(quat, forward, backward):
 
 
 class Ref:
-    def __init__(self, source, body):
-        """`source` is a path or a dict of the same arrays, which checkpoints carry so a policy can be replayed alone."""
+    def __init__(self, source, body, world=False):
+        """`source` is a path or a dict of the same arrays, which checkpoints carry so a policy can be replayed alone.
+        `world` judges directions along the course even if the board stays level, so clips can share one set of rules."""
         raw = np.load(source, allow_pickle=False) if isinstance(source, (str, bytes)) or hasattr(source, "open") else source
         self.raw = raw = {k: np.array(raw[k]) for k in raw}
         if [str(n).removeprefix("g1_") for n in raw["joint_names"]] != body.names:
@@ -74,9 +75,9 @@ class Ref:
         self.speed = float(roll[0])
 
         # A board that turns over cannot say which way is forward, so then everything is judged along the direction of travel.
-        level = s.bR[:, 2, 2].min() > .2 and heading(s.bR)[:, 0, 0].min() > .2
-        self.course = heading if level else (lambda R: torch.eye(3, device=R.device).expand_as(R))
-        self.turns = not bool(level)
+        level = bool(s.bR[:, 2, 2].min() > .2 and heading(s.bR)[:, 0, 0].min() > .2)
+        self.turns = world or not level  # Whether the course is the world's x axis.
+        self.course = (lambda R: torch.eye(3, device=R.device).expand_as(R)) if self.turns else heading
         # Where the rider should be, seen from the board's position and heading. Heights stay absolute.
         self.links = self.place(s, body.fk(s, body.track_plan))
         self.sole_p, self.sole_R, _ = body.feet(s)
@@ -104,6 +105,11 @@ class Ref:
             known = np.isfinite(raw["target"]).all(1).nonzero()[0]
             self.act[known] = (f(raw["target"][known]) - body.q0) / body.alpha
         self.goal = self._goal()
+        # The same facts for every frame, so that several clips can be joined end to end.
+        each = lambda x: torch.full((self.T,), x, device=dev)
+        self.flips, self.last = each(not level), each(self.T - 1)
+        self.pops, self.catches, self.lands, self.misses, self.clear_misses = (each(x) for x in (self.pop, self.catch, self.land, self.miss, self.miss_clear))
+        self.firsts, self.clips, self.tricks = torch.zeros(1, dtype=torch.long, device=dev), torch.tensor([n], device=dev), [self.trick]
 
     def place(self, s, links):
         """Link poses and velocities relative to the board's position, heading and speed."""
@@ -188,3 +194,33 @@ class Ref:
         """Foot placement and board height errors that decide when an attempt is lost."""
         p = self.body.feet(s)[0]
         return torch.sqrt(((p - self.sole_p[f]) ** 2).sum(-1) + 1e-8), self.S.bp[f][..., 2] - s.bp[..., 2]
+
+
+class Refs(Ref):
+    """Several clips end to end. Every frame number belongs to one trick, and `next` never crosses into another."""
+
+    def __init__(self, sources, body):
+        self.parts = parts = [Ref(x, body, world=True) for x in sources]
+        self.body, dev = body, body.device
+        sizes = [p.T for p in parts]
+        begin = np.cumsum([0] + sizes[:-1]).tolist()
+        self.raw, self.T, self.begin = [p.raw for p in parts], sum(sizes), begin
+        for k in ("sole_p", "sole_R", "trust", "on", "on_lo", "on_hi", "strike", "clear", "act", "goal", "flips", "misses", "clear_misses"):
+            setattr(self, k, torch.cat([getattr(p, k) for p in parts]))
+        for k in ("next", "last", "pops", "catches", "lands"):
+            setattr(self, k, torch.cat([getattr(p, k) + b for p, b in zip(parts, begin)]))
+        self.S = State(*(torch.cat(x) for x in zip(*(p.S for p in parts))))
+        self.links = tuple(torch.cat(x) for x in zip(*(p.links for p in parts)))
+        self.turns, self.course = True, parts[0].course
+        self.firsts, self.clips = torch.tensor(begin, device=dev), torch.tensor([p.clip for p in parts], device=dev)
+        self.clip, self.tricks = self.T, [p.trick for p in parts]
+
+    def start(self, frame, rng, scale=1.0):
+        k = int(np.searchsorted(self.begin, frame, "right")) - 1
+        return self.parts[k].start(frame - self.begin[k], rng, scale)
+
+
+def load(source, body):
+    """One clip, or several as "a.npz,b.npz" or a list."""
+    many = source.split(",") if isinstance(source, str) else source
+    return Refs(many, body) if isinstance(many, (list, tuple)) and len(many) > 1 else Ref(many[0] if isinstance(many, (list, tuple)) else many, body)

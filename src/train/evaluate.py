@@ -25,8 +25,9 @@ from .task import OBS, SENSOR_NOISE, SENSOR_SIZES, sense
 class Controller:
     """The deployed policy. It reads the robot's joints and pelvis sensors from the simulator and nothing else."""
 
-    def __init__(self, file, body):
-        self.body, self.ref = body, Ref(file["ref"], body)
+    def __init__(self, file, body, trick=0):
+        many = file["ref"] if isinstance(file["ref"], list) else [file["ref"]]
+        self.body, self.ref = body, Ref(many[trick], body)
         self.pi = Policy(OBS, self.ref.goal.shape[-1], tuple(file["hidden"]))
         self.pi.load_state_dict(grow(file["policy"], OBS))
         self.noise = torch.cat([torch.full((n,), x) for n, x in zip(SENSOR_SIZES, SENSOR_NOISE)])
@@ -67,11 +68,11 @@ class Start:
         d.qpos[:], d.qvel[:] = self.qpos0, self.qvel0
 
 
-def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None):
+def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None, trick=0):
     """One full attempt. Returns its result as plain numbers and the replay arrays."""
     torch.set_num_threads(1)
     body = Body()
-    control = Controller(torch.load(path, map_location="cpu", weights_only=False), body)
+    control = Controller(torch.load(path, map_location="cpu", weights_only=False), body, trick)
     r, rng = control.ref, np.random.default_rng(seed)
     q, v, change = r.start(0, rng, scale)
     physics = sample_variants(2, 10_000 + seed)[1] if varied else NOMINAL.copy()
@@ -104,10 +105,11 @@ def main():
     parser.add_argument("--start-noise", type=float, default=1., help="scale of the changes to stance, speed and joints")
     parser.add_argument("--sensor-noise", action="store_true")
     parser.add_argument("--varied", action="store_true", help="also change friction, truck stiffness, board mass and motor gains")
+    parser.add_argument("--trick", type=int, default=0, help="which clip, if the policy knows several")
     parser.add_argument("--workers", type=int, default=4)
     parser.add_argument("--out", help="save results and replays to this npz")
     args = parser.parse_args()
-    runs = evaluate(args.policy, args.attempts, args.seed, args.workers, scale=args.start_noise, noisy=args.sensor_noise, varied=args.varied)
+    runs = evaluate(args.policy, args.attempts, args.seed, args.workers, scale=args.start_noise, noisy=args.sensor_noise, varied=args.varied, trick=args.trick)
     print(f"{'seed':>5} {'result':32} {'air ms':>6} {'clear cm':>8} {'strike':>6} {'fell s':>6} {'pitch':>5} {'m/s':>5} {'torque':>6}   start changes")
     for r, _ in runs:
         print(f"{r['seed']:5} {r['result']:32} {r['airtime'] * 1000:6.0f} {r['clearance'] * 100:8.1f} {'yes' if r['strike'] else 'no':>6} "

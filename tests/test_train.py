@@ -204,6 +204,26 @@ class TrainTests(unittest.TestCase):
         planned = np.isfinite(raw["target"]).all(1).nonzero()[0]
         torch.testing.assert_close(t.target(r.act[planned]), torch.tensor(raw["target"][planned], dtype=torch.float32), atol=2e-5, rtol=1e-5)
 
+    def test_two_tricks_at_once(self):
+        """Joined clips must score each trick as it would score alone, and no attempt may run from one trick into the other."""
+        from src.train.ref import Refs
+        from src.tre_plan import PLAN, reference
+        both = Refs([make(), reference(np.load(PLAN), .2, .2)], self.body)
+        t, f = Task(self.body, both), torch.arange(both.T)
+        a = both.begin[1]
+        self.assertEqual(both.tricks, ["ollie", "tre flip"])
+        self.assertEqual((int(both.next[a - 1]), int(both.next[-1])), (a - 1, both.T - 1))
+        before = torch.maximum(f - 1, torch.where(f < a, 0, a))
+        args = (both.act[before], both.act[torch.maximum(before - 1, torch.where(f < a, 0, a))])
+        self.assertGreater(t.reward(both.S, both.on, f, *args).min() / STEP, .8)
+        self.assertFalse(t.over(both.S, both.on, f).any())
+        env = Env(t, 8, native=True, seed=0, copies=2, varied=False, probes=4)
+        for _ in range(60):
+            step = env.step(both.act[env.f])
+            self.assertTrue(((step["f"] < a) == (env.trick == 0)).all())
+            self.assertTrue(((env.f < a) == (env.trick == 0)).all())
+        self.assertEqual(env.report()["groups"], ["explore ollie", "explore tre flip", "probe ollie", "probe tre flip"])
+
     def test_shaking_costs_more_while_riding(self):
         t, r = self.task, self.ref
         f = torch.tensor([20, r.pop])
