@@ -52,7 +52,7 @@ The owner approved the tre flip motion on 2026-12-29 before run 19 started. It i
 
 ## Is the judging sound?
 
-The owner asked for this check on 2026-12-29. It covers 270 recorded attempts by seven saved policies, of which 180 were tre flips. `python -m src.train.audit policy.pt ...` repeats the reward part.
+The owner asked for this check on 2026-12-29. It covers 270 recorded attempts by eight saved policies, of which 180 were tre flips. `python -m src.train.audit policy.pt ...` repeats the reward part.
 
 **The scorer. Nothing here has changed yet. The rule change waits for the owner.**
 
@@ -60,7 +60,7 @@ The owner asked for this check on 2026-12-29. It covers 270 recorded attempts by
 | --- | --- |
 | Wrong rotation | Fair. In all 16 cases the board flipped only 176 to 307 of 360 degrees and the robot came off |
 | Missed catch | Too strict. It reads one physics step, 0.1 s after touchdown. Everywhere else the scorer forgives gaps under 50 ms |
-| Stopped rolling | Too strict. One physics step under 0.05 m/s fails the attempt. In all 34 cases the board was slow for 2 to 44 ms and the robot rode on |
+| Stopped rolling | Too strict. One physics step under 0.05 m/s fails the attempt. In all 34 cases the board was slow for only 2 to 44 ms at a time, and 33 robots were still riding at the end |
 | Falling later | Too lenient. It stops looking 1.1 s after touchdown. Ten landings that passed the first second fell between 1.3 and 2.8 s |
 | Holding the board | Not checked. A knee or hand on the board would pass. No recorded landing did it |
 
@@ -448,3 +448,5 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | steady_skips tre flip | 22035 | 4/20 | 20/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022035.mp4` |
 | both_skips ollie | 17657 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `both_skips-ollie_017657.mp4` |
 | both_skips tre flip | 17657 | 16/20 | 18/20 | 20/20 | 25.9 cm | 0.04 | `both_skips-tre-flip_017657.mp4` |
+| steady_skips ollie | 22427 | 19/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022427.mp4` |
+| steady_skips tre flip | 22427 | 3/20 | 19/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022427.mp4` |

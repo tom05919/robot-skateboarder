@@ -48,6 +48,7 @@ Training needs its own environment with torch 2.9, mujoco 3.11, mujoco-warp 3.11
 python -m src.reference --lead 2.4 --tail 3.2 --out cue.npz
 python -m src.train --algo wm --ref cue.npz --smooth 2 --out runs/m4/new --max-minutes 60
 python -m src.train.evaluate runs/m4/new/policy.pt --attempts 40
+python -m src.train.audit runs/m4/new/policy.pt   # Does the reward punish what the scorer fails?
 python -m src.train.export runs/m4/new/policy.pt --out runs/m4/ollie_policy.npz
 ```
 
