@@ -68,8 +68,8 @@ class Start:
         d.qpos[:], d.qvel[:] = self.qpos0, self.qvel0
 
 
-def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None, trick=0):
-    """One full attempt. Returns its result as plain numbers and the replay arrays."""
+def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None, trick=0, full=False):
+    """One full attempt. Returns its result as plain numbers and the replay arrays. `full` keeps every physics step of the trace."""
     torch.set_num_threads(1)
     body = Body()
     control = Controller(torch.load(path, map_location="cpu", weights_only=False), body, trick)
@@ -87,7 +87,7 @@ def attempt(path, seed, scale=1., noisy=False, varied=False, seconds=None, trick
            "tail_pitch": float(np.degrees(t.pitch_rad.max())), "end_speed": float(t.vx_m_s[-1]), "torque": float(t.torque_share.max()),
            **{k: np.round(x, 4).tolist() if np.ndim(x) else round(float(x), 4) for k, x in change.items()}, "physics": np.round(physics, 3).tolist()}
     qpos, qvel, target = (np.array(x) for x in zip(*control.log))
-    return out, {"qpos": qpos, "qvel": qvel, "target": target, "trace": np.array(t[::4])}
+    return out, {"qpos": qpos, "qvel": qvel, "target": target, "trace": np.array(t if full else t[::4])}
 
 
 def evaluate(path, attempts=20, seed=1000, workers=4, **kw):

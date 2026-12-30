@@ -210,12 +210,13 @@ def trial(rider, policy, speed=0.0, seconds=5.0, push=None, noise=0.0, seed=0):
             d.xpos[rider.pelvis][2], d.xmat[rider.pelvis].reshape(3, 3)[2, 2],
             *(d.subtree_com[rider.pelvis] - d.xpos[rider.board])[:2], *place[0][:2], *place[1][:2],
             (abs(d.actuator_force) / m.actuator_forcerange[:, 1]).max(), max(0., -d.contact.dist.min()) if d.ncon else 0.,
+            on(WHEEL, BODY) or on(TAIL, BODY) or on(DECK, BODY),
         ))
     return np.rec.fromrecords(rows, names=[
         "time_s", "front_foot", "rear_foot", "foot_ground", "body_ground", "tail_ground", "wheels", "deck_ground",
         "gap_m", "pitch_rad", "roll_rad", "yaw_rad", "spin_rad", "flip_rad", "x_m", "y_m", "z_m", "vx_m_s",
         "pelvis_z_m", "upright", "com_x_m", "com_y_m", "front_x_m", "front_y_m", "rear_x_m", "rear_y_m",
-        "torque_share", "penetration_m",
+        "torque_share", "penetration_m", "body_deck",
     ])
 
 

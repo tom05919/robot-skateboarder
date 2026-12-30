@@ -40,12 +40,56 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 22 | `steady` | 19:52 | Adroit | 18,645 it, 115 min | From run 21 at about iteration 9,400, to stop its tre flip swinging between saves. Steps 4x smaller, a longer average, and two thirds of the robots on the tre flip | Did not help the score. Balance after a tre flip improved, with 20 of 20 still up in many saves, but tre flips stayed at 4 to 13 of 20 and ollies slipped from 20 to as low as 7. Every missed ollie in 120 practice starts was a "missed catch". See the note on foot skips below |
 | 23 | `both_skips` | 21:40 | Adroit | up to 115 min | From the end of run 21, same settings. Training now feels short foot skips | Still running. After 41 minutes ollies scored 19 or 20 of 20 in all eight saves. Tre flips rose from 4 to between 12 and 18 of 20. On 60 fresh practice starts, iteration 16,482 landed 60 ollies and 54 tre flips. Run 21's best save landed 60 and 48 on the same starts |
 | 24 | `steady_skips` | 21:49 | Adroit | up to 115 min | From the end of run 22, same settings. Training now feels short foot skips | Still running. After 31 minutes ollies recovered from 11 to 20 of 20, but tre flips stayed at 2 to 7 of 20 |
+| 25 | `clean_landing` | after run 23 | Adroit | up to 115 min | From the end of run 23. Both feet are now asked to stay down from the moment they land, and a board that nearly stops after landing costs reward | Waiting for run 23 |
+
+**Read the scores in rows 19 to 24 with care.** An audit on 2026-12-29 found that the scorer is too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
 
 **Foot skips.** The scorer checks both feet at one instant, 0.1 s after touchdown. In runs 21 and 22 a foot often left the deck for only 6 to 10 ms around then. Training marked a foot as planted if it touched at any moment in a 20 ms step, so it could not see these skips and never paid for them. It now uses the share of the step that each foot is on the board. The scoring rule has not changed. About half of the missed catches checked were gaps under 5 ms, which the scorer ignores everywhere except at that instant.
 
 Runs 19 and 20 paused at about iteration 1,410, after 15 minutes. Most of their policy updates since iteration 700 had been lost to invalid gradients: the check for how far the board is off course took the square root of a number that rounding can push just below zero. Fixed, tested, and both resumed from where they stopped.
 
 The owner approved the tre flip motion on 2026-12-29 before run 19 started. It is saved in `assets/tre_plan.npz`, and `python -m src.tre_plan` replays it through the scorer.
+
+## Is the judging sound?
+
+The owner asked for this check on 2026-12-29. It covers 270 recorded attempts by seven saved policies, of which 180 were tre flips. `python -m src.train.audit policy.pt ...` repeats the reward part.
+
+**The scorer. Nothing here has changed yet. The rule change waits for the owner.**
+
+| Check | Finding |
+| --- | --- |
+| Wrong rotation | Fair. In all 16 cases the board flipped only 176 to 307 of 360 degrees and the robot came off |
+| Missed catch | Too strict. It reads one physics step, 0.1 s after touchdown. Everywhere else the scorer forgives gaps under 50 ms |
+| Stopped rolling | Too strict. One physics step under 0.05 m/s fails the attempt. In all 34 cases the board was slow for 2 to 44 ms and the robot rode on |
+| Falling later | Too lenient. It stops looking 1.1 s after touchdown. Ten landings that passed the first second fell between 1.3 and 2.8 s |
+| Holding the board | Not checked. A knee or hand on the board would pass. No recorded landing did it |
+
+Halving the physics step changed the best policy from 25 to 17 of 30 under the current rule, and every new miss was one of the two strict checks. Under the proposed rule it landed 29 and 30.
+
+The proposed rule forgives any lapse under 50 ms, watches for 2.5 s instead of 1 s, and fails a landing that holds the board. Landed out of 30:
+
+| Policy | Now | Proposed |
+| --- | --- | --- |
+| `both` 6,364, tre flip | 21 | 13 |
+| `both` 7,563, tre flip | 10 | 25 |
+| `steady` 14,176, tre flip | 9 | 25 |
+| `both_skips` 16,090, tre flip | 17 | 23 |
+| `both_skips` 16,482, tre flip | 25 | 29 |
+| `steady_skips` 20,861, tre flip | 5 | 28 |
+| `steady` 15,831, ollie | 14 | 30 |
+| `both` 13,446, ollie | 28 | 30 |
+| `both_skips` 16,482, ollie | 30 | 30 |
+| Demo ollie, 60 normal starts | 60 of 60 | 60 of 60 |
+| Demo ollie, 60 disturbed starts | 56 of 60 | 59 of 60 |
+
+**The reward**
+
+- **The copied motion has a flaw.** In the approved tre flip the front foot touches down, hops off from 17 to 75 ms after landing, then slaps down and slows the board to 0.13 m/s. Training copied that. A clean tre flip was paid more than a jolted one only 38% of the time.
+- **Fixed for run 25.** A foot must stay down once it lands, and a slow board costs reward. On the same recordings a clean tre flip is now paid more than a fall 99% of the time, a hopping foot 94% and a jolted board 75%. No policy has trained on this yet.
+- **Falls and wrong rotations were always paid correctly.**
+- **The learned model imagines reward correctly.** Over 16 steps around landing, imagined and real reward correlate at 0.94 or better.
+- **A test was checking a broken motion.** The planned tre flip is a blind replay and does not land in MuJoCo 3.11, which training uses. The file that training copies was made in 4.2 and is correct. The tests now use that file, and `src.tre_plan` refuses to write a plan that does not land.
+- **The two MuJoCo versions differ slightly.** Under the proposed rule the best policy lands 29 of 30 in the scoring version and 25 of 30 in the training version.
 
 ## Tre flip, before any training
 
@@ -392,3 +436,15 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | steady_skips tre flip | 20861 | 2/20 | 19/20 | 20/20 | 24.9 cm | 0.04 | `steady_skips-tre-flip_020861.mp4` |
 | both_skips ollie | 16482 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_016482.mp4` |
 | both_skips tre flip | 16482 | 17/20 | 20/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_016482.mp4` |
+| steady_skips ollie | 21251 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady_skips-ollie_021251.mp4` |
+| steady_skips tre flip | 21251 | 5/20 | 20/20 | 20/20 | 25.0 cm | 0.04 | `steady_skips-tre-flip_021251.mp4` |
+| both_skips ollie | 16874 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both_skips-ollie_016874.mp4` |
+| both_skips tre flip | 16874 | 14/20 | 18/20 | 20/20 | 25.8 cm | 0.02 | `both_skips-tre-flip_016874.mp4` |
+| steady_skips ollie | 21643 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_021643.mp4` |
+| steady_skips tre flip | 21643 | 6/20 | 19/20 | 20/20 | 25.0 cm | 0.04 | `steady_skips-tre-flip_021643.mp4` |
+| both_skips ollie | 17266 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_017266.mp4` |
+| both_skips tre flip | 17266 | 16/20 | 18/20 | 20/20 | 26.0 cm | 0.03 | `both_skips-tre-flip_017266.mp4` |
+| steady_skips ollie | 22035 | 19/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022035.mp4` |
+| steady_skips tre flip | 22035 | 4/20 | 20/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022035.mp4` |
+| both_skips ollie | 17657 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `both_skips-ollie_017657.mp4` |
+| both_skips tre flip | 17657 | 16/20 | 18/20 | 20/20 | 25.9 cm | 0.04 | `both_skips-tre-flip_017657.mp4` |
