@@ -144,6 +144,12 @@ class TrainingTests(unittest.TestCase):
                 self.assertTrue(r.on_hi[r.land - 2:r.land][:, [FRONT, REAR]].all() and r.on_lo[r.land + 2:][:, [FRONT, REAR]].all())
                 apart = (r.S.p[:, 2] - r.S.bp[:, 2])[fall]
                 self.assertLess(float(apart.max()), .70)  # Bent legs at touchdown.
+                before = (r.act[(f - 1).clamp(min=0)], r.act[(f - 2).clamp(min=0)])
+                kick = lambda s: t.reward(s, r.on, f, *before, parts=True)[2]["kick"]
+                self.assertEqual(float(kick(r.S).max()), 0)  # The plan never kicks its board away, and doing so costs, but only in the air.
+                stomp = kick(r.S._replace(bv=r.S.bv - torch.tensor([0, 0, 2.5])))
+                self.assertGreater(float(stomp[r.catch + 2:r.land - 1].min()), 2.)
+                self.assertEqual(float(stomp[:r.catch].max() + stomp[r.land:].max()), 0)
                 # Well before the pop, the policy is told exactly what it is told on flat ground.
                 a, b = r.pop - 40, base.pop - 40
                 torch.testing.assert_close(r.goal[a], base.goal[b], atol=2e-2, rtol=0)

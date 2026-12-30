@@ -17,6 +17,8 @@ SMOOTH, QUICK = .5, .05  # Default cost of changing motor commands while riding,
 LOOSE = 4.  # Cost of each foot that is off the deck when it should be planted. Without it a foot may bounce after landing.
 STALL, ROLL = 20., .4  # Cost per m/s that the board is slower than ROLL once it has landed. A foot slapping down can stop it for an instant.
 # The cost stops growing at a standstill, so that ending the attempt never pays better.
+KICK, APART = 4., 1.  # Cost per m/s that body and board move apart faster than APART while falling down stairs. A stomp that is right on flat ground
+# throws the board away when half a metre is still to go.
 CAUSES = ("height", "tilt", "foot_strayed", "board_over", "no_pop", "no_air", "stepped_off", "body_down", "turned", "hit_step")  # In the order of Task.lost.
 
 
@@ -47,6 +49,8 @@ class Task:
         t = torch.arange(ref.T, device=dev)
         self.riding = (t < ref.pops - 10) | (t > ref.lands + 10)
         self.landed = t > ref.lands
+        falling = [(torch.arange(p.T, device=dev) >= p.catch) & (torch.arange(p.T, device=dev) < p.land) & bool(p.stairs) for p in getattr(ref, "parts", [ref])]
+        self.falling = torch.cat(falling).float()
         self.leaving = t > ref.pops + 4  # Even a late pop is off the platform by now.
         self.usual = torch.cat((torch.zeros(1, 29, device=dev), ref.act[1:] - ref.act[:-1]))
         self.usual[ref.firsts] = 0  # Nothing comes before a trick's first frame, not even the end of another trick.
@@ -123,6 +127,7 @@ class Task:
             "torque": .5 * ((torque / b.effort) ** 2).clamp(max=1).mean(-1),
             "loose_foot": LOOSE * torch.relu(r.on_lo[f][..., [FRONT, REAR]] - touch[..., [FRONT, REAR]]).sum(-1),
             "stall": STALL * self.landed[f] * (ROLL - tv(H, s.bv)[..., 0]).clamp(0, ROLL),
+            "kick": KICK * self.falling[f] * torch.relu(s.v[..., 2] - s.bv[..., 2] - APART).clamp(max=3.),
             "bad_contact": 2 * touch[..., FOOT_GROUND] + 2 * touch[..., BODY_GROUND] + .5 * touch[..., DECK],
         }
         total = STEP / self.total * (sum(w * k[n] for n, w in WEIGHTS.items()) - sum(cost.values()))
