@@ -35,6 +35,16 @@ class SkateTests(unittest.TestCase):
         moved = {m.body_rootid[m.jnt_bodyid[m.actuator(i).trnid[0]]] for i in range(m.nu)}
         self.assertNotIn(m.body("board").id, moved)
 
+    def test_each_trick_uses_its_own_instructions(self):
+        s = Skater()
+        for trick in s.tricks:
+            s.choose(trick)
+            s.reset(start=0)
+            self.assertEqual(len(s.z["goal"]), len(s.z["act"]))
+            self.assertLess(s.z["wait"], s.z["pop"])
+        with self.assertRaises(ValueError):
+            s.choose("kickflip")
+
     def test_waits_then_ollies(self):
         results = [one((POLICY, i, False)) for i in range(3)]
         self.assertGreaterEqual(sum(r[0] == "ollie" for r in results), 2)

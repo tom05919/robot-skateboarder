@@ -12,6 +12,7 @@ ssh -M -S ~/.ssh/adroit.sock -o ControlPersist=12h -o ServerAliveInterval=60 -fN
 | --- | --- |
 | [train.slurm](train.slurm) | Trains one policy on both tricks on part of a GPU, starting from another run |
 | [score.slurm](score.slurm) | Scores and films every new save of one run on six processor cores, until training ends |
+| [full_test.slurm](full_test.slurm) | The full test of one policy on one trick, normal and disturbed |
 | [tests.slurm](tests.slurm) | Runs every test, each part in the environment it needs |
 | [fetch.sh](fetch.sh) | Copies policies, scores and clips to the Mac and updates TRAINING_LOG.md. Set `ADROIT` first |
 

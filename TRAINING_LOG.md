@@ -109,7 +109,15 @@ The owner asked for more stable landings on 2026-12-29. The main cause was the c
 
 The new version is the same until both feet are flat, 0.14 s after touchdown. Then it fades over one second into the riding stance that the ollie uses. The feet stay within 10 mm of where they landed, the hips go from 20 degrees of tilt to upright, and the hardest-working joint needs 13% of its strength to hold the last pose instead of 20%. `python -m src.tre_plan --out runs/m5/ref/tre_stand.npz` writes it.
 
-The owner watched it beside the old one and approved it for training on 2026-12-29. The best policy so far falls in 29 of 30 attempts if it is simply given this new target, because it never trained on it. Whether it can be learned is not known yet.
+The owner watched it beside the old one and approved it for training on 2026-12-29. The best policy so far falls in 29 of 30 attempts if it is simply given this new target, because it never trained on it. It was learned in the first minutes of training all the same.
+
+On 60 fresh practice starts per trick, with the scorer of rule 2. Disturbed means sensor noise and changed friction, trucks, board mass and motors, without shoves:
+
+| Policy | Ollie | Ollie, disturbed | Tre flip | Tre flip, disturbed |
+| --- | --- | --- | --- | --- |
+| `steady_skips` 27,569, old landing | 60 | 60 | 59 | 50 |
+| `stand_steady` 29,589, new landing | 60 | 60 | 60 | 56 |
+| `stand_steady` 30,003, new landing | 60 | 60 | 59 | 56 |
 
 ## Tre flip, before any training
 
@@ -568,3 +576,9 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | stand_steady tre flip | 30003 | 2 | 20/20 | 20/20 | 20/20 | 25.3 cm | 0.02 | `stand_steady-tre-flip_030003.mp4` |
 | stand_up ollie | 25501 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `stand_up-ollie_025501.mp4` |
 | stand_up tre flip | 25501 | 2 | 17/20 | 17/20 | 20/20 | 25.4 cm | 0.04 | `stand_up-tre-flip_025501.mp4` |
+| stand_steady ollie | 30421 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `stand_steady-ollie_030421.mp4` |
+| stand_steady tre flip | 30421 | 2 | 19/20 | 19/20 | 20/20 | 25.2 cm | 0.03 | `stand_steady-tre-flip_030421.mp4` |
+| stand_steady ollie | 30840 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_030840.mp4` |
+| stand_steady tre flip | 30840 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_030840.mp4` |
+| stand_steady ollie | 31257 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_031257.mp4` |
+| stand_steady tre flip | 31257 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_031257.mp4` |

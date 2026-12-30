@@ -1,6 +1,6 @@
-"""The learned ollie. Watch it and cue it yourself, or score it on recorded starts.
+"""The learned tricks. Watch them and cue them yourself, or score them on recorded starts.
 
-  .venv/bin/mjpython -m src.skate                 # Space: ollie. R: start over. S: slow motion. P: shove. Esc: quit.
+  .venv/bin/mjpython -m src.skate                 # Space: do the trick. T: other trick. R: start over. S: slow motion. P: shove. Esc: quit.
   .venv/bin/python -m src.skate --score 100       # No window. Every attempt waits a random time before the cue.
 """
 
@@ -22,8 +22,11 @@ POLICY = "runs/m4/ollie_policy.npz"
 class Skater:
     """The trained policy. It reads joint sensors, gyro, gravity direction and its own heading. It never reads the board."""
 
-    def __init__(self, path=POLICY, noise=0.0):
-        self.z = z = dict(np.load(path))
+    def __init__(self, path=POLICY, noise=0.0, trick="ollie"):
+        self.file = dict(np.load(path))
+        self.tricks = [str(t) for t in self.file.get("tricks", ["ollie"])]  # Older files hold one ollie and no names.
+        self.choose(trick)
+        z = self.z
         self.model = m = build()
         joints = np.array([m.actuator(i).trnid[0] for i in range(m.nu)])
         self.qadr, self.vadr = m.jnt_qposadr[joints], m.jnt_dofadr[joints]
@@ -37,8 +40,15 @@ class Skater:
         self.error = np.concatenate([np.full(n, x) for n, x in zip((29, 29, 3, 3, 29, 2), (.01, .5, .2, .05, 0, .03))])
         self.reset()
 
+    def choose(self, trick):
+        """Each trick has its own stance, instructions and recorded starts. The network is the same."""
+        if trick not in self.tricks:
+            raise ValueError(f"This policy knows {', '.join(self.tricks)}, not {trick}")
+        self.trick = trick
+        self.z = {k.removeprefix(f"{trick}."): x for k, x in self.file.items()}
+
     def reset(self, start=None, cue=None):
-        """`cue` is the time in seconds to begin the ollie. None waits for `self.cued`."""
+        """`cue` is the time in seconds to begin the trick. None waits for `self.cued`."""
         self.frame, self.history, self.cued, self.cue = int(self.z["wait"]), None, False, cue
         self.before = self.z["act"][0]
         self.first = (self.z["start_q"], self.z["start_v"]) if start is None else (self.z["starts_q"][start], self.z["starts_v"][start])
@@ -81,8 +91,8 @@ class Skater:
 
 
 def one(job):
-    path, i, disturbed = job
-    s, rng = Skater(path, noise=float(disturbed)), np.random.default_rng(5000 + i)
+    path, i, disturbed, *trick = job
+    s, rng = Skater(path, float(disturbed), *trick), np.random.default_rng(5000 + i)
     s.rng = np.random.default_rng(9000 + i)
     wait = rng.uniform(0, 4)
     s.reset(start=i, cue=wait)
@@ -111,17 +121,17 @@ def one(job):
     after = t[t.time_s > wait]
     fell = t.foot_ground | t.body_ground
     air = flight(after)
-    result = "fell before the cue" if fell[t.time_s <= wait].any() else score(after)
+    result = "fell before the cue" if fell[t.time_s <= wait].any() else score(after, s.trick)
     return result, bool(fell.any()), 0. if air is None else float(after.gap_m[slice(*air)].max(initial=0)), 0. if air is None else (air[1] - air[0]) / HZ, float(wait), \
         float(np.sqrt(np.mean(np.square(speeds)))) if len(speeds) >= 25 else np.nan
 
 
-def judge(path, n, disturbed, first, workers=6):
+def judge(path, n, disturbed, first, trick="ollie", workers=6):
     with ProcessPoolExecutor(workers) as pool:
-        rows = list(pool.map(one, [(path, first + i, disturbed) for i in range(n)]))
-    wins = sum(r[0] == "ollie" for r in rows)
-    both = sum(r[0] == "ollie" and not r[1] for r in rows)
-    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} ollies landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
+        rows = list(pool.map(one, [(path, first + i, disturbed, trick) for i in range(n)]))
+    wins = sum(r[0] == trick for r in rows)
+    both = sum(r[0] == trick and not r[1] for r in rows)
+    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} {trick}s landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
     print("  " + ", ".join(f"{c} {k}" for k, c in collections.Counter(r[0] for r in rows).most_common()))
     print(f"  median clearance {100 * np.median([r[2] for r in rows]):.1f} cm, median airtime {1000 * np.median([r[3] for r in rows]):.0f} ms, waits from 0 to 4 s before the cue")
     print(f"  median shake {np.nanmedian([r[5] for r in rows]):.2f} rad/s of joint speed while waiting for the cue")
@@ -130,10 +140,15 @@ def judge(path, n, disturbed, first, workers=6):
 def play(path):
     import mujoco.viewer
     s, state = Skater(path), {"slow": False, "reset": False, "push": 0}
+    print(f"This policy knows: {', '.join(s.tricks)}. Set up for the {s.trick}.")
 
     def key(code):
         if code == 32:
             s.cued = True
+        elif code == 84 and len(s.tricks) > 1:  # Each trick starts from its own stance, so this starts over.
+            s.choose(s.tricks[(s.tricks.index(s.trick) + 1) % len(s.tricks)])
+            print(f"Set up for the {s.trick}.")
+            state["reset"] = True
         elif code in (82, 257):
             state["reset"] = True
         elif code == 83:
@@ -165,9 +180,11 @@ if __name__ == "__main__":
     parser.add_argument("--policy", default=POLICY)
     parser.add_argument("--score", type=int, metavar="N", help="score N normal and N disturbed attempts instead of opening a window")
     parser.add_argument("--first", type=int, default=200, help="first recorded start to use")
+    parser.add_argument("--trick", help="score only this one, such as 'tre flip'")
     a = parser.parse_args()
     if a.score:
-        judge(a.policy, a.score, False, a.first)
-        judge(a.policy, a.score, True, a.first + a.score)
+        for trick in [a.trick] if a.trick else Skater(a.policy).tricks:
+            judge(a.policy, a.score, False, a.first, trick)
+            judge(a.policy, a.score, True, a.first + a.score, trick)
     else:
         play(a.policy)

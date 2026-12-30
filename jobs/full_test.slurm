@@ -1,0 +1,13 @@
+#!/bin/bash
+#SBATCH --job-name=full
+#SBATCH --partition=all
+#SBATCH --cpus-per-task=6
+#SBATCH --mem=7G
+#SBATCH --time=00:20:00
+#SBATCH --output=%x-%j.log
+# The full test of one policy: N normal and N disturbed attempts, each after a random wait.
+# usage: sbatch full_test.slurm policy.pt "tre flip" [N] [FIRST]. The official test is N=100 and FIRST=200. Use other starts to choose a policy.
+cd /scratch/network/$USER/skate/ollie; export OMP_NUM_THREADS=1; P=../evalenv/bin/python
+z=runs/m5/export/$(echo $1 | cut -d/ -f3- | tr / _ | sed 's/.pt$/.npz/'); mkdir -p runs/m5/export
+[ -e $z ] || $P -m src.train.export $1 --out $z || exit 1
+echo "$1"; $P -m src.skate --policy $z --score ${3:-100} --first ${4:-200} --trick "$2"; echo done
