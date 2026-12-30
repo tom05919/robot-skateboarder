@@ -153,7 +153,7 @@ def judge(path, n, disturbed, first, trick="ollie", workers=6):
     base = trick.split(" down ")[0]
     wins = sum(r[0] == base for r in rows)
     both = sum(r[0] == base and not r[1] for r in rows)
-    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} {base}s{trick.removeprefix(base)}{" stairs" if trick != base else ""} landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
+    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} {base}s{trick.removeprefix(base)}{" stair" + "s" * (not trick.endswith("1")) if trick != base else ""} landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
     print("  " + ", ".join(f"{c} {k}" for k, c in collections.Counter(r[0] for r in rows).most_common()))
     print(f"  median clearance {100 * np.median([r[2] for r in rows]):.1f} cm, median airtime {1000 * np.median([r[3] for r in rows]):.0f} ms, waits from 0 to 4 s before the cue")
     print(f"  median shake {np.nanmedian([r[5] for r in rows]):.2f} rad/s of joint speed while waiting for the cue")

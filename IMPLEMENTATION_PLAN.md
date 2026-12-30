@@ -8,10 +8,10 @@
 
 | Item | Current state |
 | --- | --- |
-| Snapshot | **M1 to M5 are done** (2026-12-30). One policy lands both tricks without ever seeing the board's state. In the [official test](TRAINING_LOG.md#official-test) `stand_steady` iteration 29,589 landed 100 of 100 ollies and 99 of 100 tre flips from normal starts, and 98 and 82 of 100 from disturbed ones. |
-| Next task | The owner paused [the website](site/README.md) on 2026-12-30 and has a new task. The site is complete but not published. After that: the video to post, `runs/m5/crowd/final_policy.npz` in the demo, and run 27, `sturdy`, on fresh starts before switching to it. |
+| Snapshot | **M1 to M5 and M8 are done** (2026-12-30). One policy lands ollies and tre flips on flat ground and down 1, 2 and 3 stairs, without ever seeing the board's state. It is `runs/m6/final/policy.pt` and `.npz`, which is `down_k` iteration 5,009. In the [official stairs test](TRAINING_LOG.md#official-stairs-test) it landed 396 of 400 undisturbed ollies and 382 of 400 undisturbed tre flips. With noise, changed physics and shoves it landed 379 and 328 of 400. |
+| Next task | Ask the owner to review the [stairs rules](TRAINING_LOG.md#stairs), which they have not seen, and [the website](site/README.md), which now has stairs and is not published. Then the video to post, and the new policy in the default demo. |
 | Latest evidence | [M1](#m1-results), [M2](#m2-results), [M3 reference](#m3-reference-results) and [M4](#m3-training-and-m4-results) results. Commands are in the README. The current policy and videos are in `runs/m4/final_calm/`, and the first, shaky one in `runs/m4/final/`. Git ignores both. [TRAINING_LOG.md](TRAINING_LOG.md) lists every training run, failed ones included. |
-| Compute | Training, scoring, filming and the full tests run on Adroit. [jobs/](jobs/README.md) has the scripts. The owner asked for this on 2026-12-29. No Prime Intellect credits spent. |
+| Compute | Training, scoring, filming and the full tests run on Adroit. [jobs/](jobs/README.md) has the scripts. Prime Intellect: about $12 of a $30 cap for the stairs on 2026-12-30, on the COS597 account. Nothing is running or stored there. |
 | Open choices | Regular or goofy, real truck stiffness and board mass distribution, final speed range, and first usable expert clip. Start regular, left foot forward, for initial diagrams if unspecified. Record the actual stance of each clip. |
 | Blockers | None. Run `python -m src.train.audit` after changing the scorer, the reward or a copied motion. |
 
@@ -305,6 +305,16 @@ The regular-stance G1 preview uses CJ2's estimated 0.74 m leg length for scaling
 - If failures cluster near a recoverable phase, save states shortly before it and mix retries with complete attempts. Include controller history and phase. Preserve fresh full runs for scoring. A safe step-off can be shown separately but always counts as a missed trick.
 
 **Exit check.** A user can select, trigger, reset, and replay both learned skills at real-time speed and inspect how the rider responded to disturbances. Document hardware, checkpoint, control latency, test ranges, and actual success rates. Leave a clean setup path, a demo command, an evaluation command, and a short walkthrough of one success and one failure. Verify from a clean checkout using the documented asset and checkpoint locations.
+
+### M8 — Stairs
+
+Requested by the owner on 2026-12-30: the same policy also does both tricks down one, two and three stairs.
+
+Each number of stairs has its own target motion, made from the flat one by [src/stair_clips.py](src/stair_clips.py): roll in faster, fall as gravity says, absorb, stand up. All sets of stairs sit side by side in one world. Training starts from the best flatground policy and holds it to its old behaviour on flat ground. Whoever gives the cue watches the board and times the pop to the edge. The policy cannot sense where that is.
+
+**Done on 2026-12-30.** Results, the problems on the way and what still isn't right are in the [training log](TRAINING_LOG.md#stairs). To watch it: `.venv/bin/mjpython -m src.skate --policy runs/m6/final/policy.npz`, then T to change trick and Space to cue.
+
+**Next, if it is worth more.** Finish teaching it not to stomp the board down in the air (runs 47 to 50 and 52, small steps, several more hours). Disturbed tre flips down one stair are the weakest group at 73 of 100, and 11 of the 27 misses never touch the tail down.
 
 ### M7 — Share it
 

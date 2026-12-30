@@ -27,6 +27,7 @@ The last command downloads the G1 model (about 20 MB) from mjlab into `assets/g1
 | Command | What it does |
 | --- | --- |
 | `.venv/bin/mjpython -m src.skate` | **The demo.** Space cues the ollie, R starts over, S is slow motion, P shoves the rider. Use `python` instead of `mjpython` on Linux. The screen must be awake |
+| `.venv/bin/mjpython -m src.skate --policy runs/m6/final/policy.npz` | **Both tricks on flat ground and down 1, 2 and 3 stairs.** T changes trick. Down stairs, press Space before the robot reaches the edge, and the cue is given at the right moment. R starts over |
 | `.venv/bin/python -m src.skate --score 100` | Scores 100 normal and 100 disturbed attempts in about a minute |
 | `.venv/bin/python -m src.stair_clips runs/m3/ref/cue.npz runs/m5/ref/tre_wait.npz --out runs/m6/ref` | Turns the two flatground target motions into the same tricks down 1, 2 and 3 stairs |
 | `.venv/bin/python -m unittest tests.test_stairs` | Checks the stairs, their contacts, the scorer's extra rules and the six target motions. Half of it needs the training environment |
