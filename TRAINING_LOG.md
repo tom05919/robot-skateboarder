@@ -40,7 +40,7 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 22 | `steady` | 19:52 | Adroit | 18,645 it, 115 min | From run 21 at about iteration 9,400, to stop its tre flip swinging between saves. Steps 4x smaller, a longer average, and two thirds of the robots on the tre flip | Did not help the score. Balance after a tre flip improved, with 20 of 20 still up in many saves, but tre flips stayed at 4 to 13 of 20 and ollies slipped from 20 to as low as 7. Every missed ollie in 120 practice starts was a "missed catch". See the note on foot skips below |
 | 23 | `both_skips` | 21:40 | Adroit | up to 115 min | From the end of run 21, same settings. Training now feels short foot skips | Still running. After 41 minutes ollies scored 19 or 20 of 20 in all eight saves. Tre flips rose from 4 to between 12 and 18 of 20. On 60 fresh practice starts, iteration 16,482 landed 60 ollies and 54 tre flips. Run 21's best save landed 60 and 48 on the same starts |
 | 24 | `steady_skips` | 21:49 | Adroit | up to 115 min | From the end of run 22, same settings. Training now feels short foot skips | Still running. After 31 minutes ollies recovered from 11 to 20 of 20, but tre flips stayed at 2 to 7 of 20 |
-| 25 | `clean_landing` | after run 23 | Adroit | up to 115 min | From the end of run 23. Both feet are now asked to stay down from the moment they land, and a board that nearly stops after landing costs reward | Waiting for run 23 |
+| 25 | `stand_up` | about 23:02 | Adroit | up to 115 min | From run 23 at about 76 minutes, with a new copied landing the owner approved: absorb, then stand up into the riding stance. Both feet are also asked to stay down once they land, and a board that nearly stops costs reward | Waiting for a GPU |
 
 **Read the scores in rows 19 to 24 with care.** They use the old scorer, rule 1. An audit on 2026-12-29 found it too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
 
@@ -97,7 +97,7 @@ The owner asked for more stable landings on 2026-12-29. The main cause was the c
 
 The new version is the same until both feet are flat, 0.14 s after touchdown. Then it fades over one second into the riding stance that the ollie uses. The feet stay within 10 mm of where they landed, the hips go from 20 degrees of tilt to upright, and the hardest-working joint needs 13% of its strength to hold the last pose instead of 20%. `python -m src.tre_plan --out runs/m5/ref/tre_stand.npz` writes it.
 
-The best policy so far falls in 29 of 30 attempts if it is simply given this new target, because it never trained on it. Whether it can be learned is not known yet.
+The owner watched it beside the old one and approved it for training on 2026-12-29. The best policy so far falls in 29 of 30 attempts if it is simply given this new target, because it never trained on it. Whether it can be learned is not known yet.
 
 ## Tre flip, before any training
 
@@ -422,11 +422,11 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | both_skips tre flip | 14095 | 2 | 16/20 | 16/20 | 20/20 | 25.7 cm | 0.03 | `both_skips-tre-flip_014095.mp4` |
 | steady_skips ollie | 18885 | 1 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_018885.mp4` |
 | steady_skips tre flip | 18885 | 1 | 3/20 | 19/20 | 20/20 | 24.7 cm | 0.02 | `steady_skips-tre-flip_018885.mp4` |
-| both_skips ollie | 14502 | 1 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_014502.mp4` |
-| both_skips tre flip | 14502 | 1 | 11/20 | 16/20 | 20/20 | 25.6 cm | 0.03 | `both_skips-tre-flip_014502.mp4` |
+| both_skips ollie | 14502 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_014502.mp4` |
+| both_skips tre flip | 14502 | 2 | 16/20 | 16/20 | 20/20 | 25.6 cm | 0.03 | `both_skips-tre-flip_014502.mp4` |
 | steady_skips ollie | 19290 | 1 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_019290.mp4` |
 | steady_skips tre flip | 19290 | 1 | 5/20 | 17/20 | 20/20 | 25.0 cm | 0.02 | `steady_skips-tre-flip_019290.mp4` |
-| both_skips ollie | 14910 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `both_skips-ollie_014910.mp4` |
+| both_skips ollie | 14910 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `both_skips-ollie_014910.mp4` |
 | both_skips tre flip | 14910 | 1 | 6/20 | 13/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_014910.mp4` |
 | steady_skips ollie | 19687 | 1 | 19/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady_skips-ollie_019687.mp4` |
 | steady_skips tre flip | 19687 | 1 | 3/20 | 16/20 | 20/20 | 25.1 cm | 0.03 | `steady_skips-tre-flip_019687.mp4` |
@@ -466,3 +466,5 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | both_skips tre flip | 18440 | 1 | 18/20 | 18/20 | 20/20 | 25.6 cm | 0.04 | `both_skips-tre-flip_018440.mp4` |
 | steady_skips ollie | 23208 | 2 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_023208.mp4` |
 | steady_skips tre flip | 23208 | 2 | 20/20 | 20/20 | 20/20 | 25.1 cm | 0.03 | `steady_skips-tre-flip_023208.mp4` |
+| both_skips ollie | 18833 | 2 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `both_skips-ollie_018833.mp4` |
+| both_skips tre flip | 18833 | 2 | 16/20 | 16/20 | 20/20 | 25.7 cm | 0.04 | `both_skips-tre-flip_018833.mp4` |

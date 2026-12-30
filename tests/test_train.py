@@ -25,7 +25,7 @@ else:
     from src.train.wm import WorldTrainer
 
 REAL = Path("runs/m3/ref/ollie.npz")
-TRE = Path("runs/m5/ref/tre.npz")  # The motion that training copies. Written by src.tre_plan in the scoring version of MuJoCo.
+TRE = Path("runs/m5/ref/tre_stand.npz")  # The motion that training copies. Written by src.tre_plan in the scoring version of MuJoCo.
 SMALL = ["--native", "--num-envs", "8", "--pi-hidden", "32,32", "--wm-hidden", "64,64", "--wm-batch", "32", "--pi-batch", "16", "--warmup", "20",
          "--wm-first", "1", "--no-compile", "--rollout", "8", "--log-every", "2"]
 
