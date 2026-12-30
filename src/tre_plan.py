@@ -79,7 +79,8 @@ def reference(plan, lead, ride):
     hold_lead = calm["target"] - calm["qpos"][r.qadr]
     for i in range(k, a + n - 1):
         s = fade((i - k) / FPS, 1.)
-        U[i] = Q[i + 1, r.qadr] + (1 - s) * (plan["target"][i - a] - q[i + 1 - a, r.qadr]) + s * hold_lead
+        ahead = (1 - s) * (plan["target"][i - a] - q[i + 1 - a, r.qadr]) + s * hold_lead
+        U[i] = np.clip(Q[i + 1, r.qadr] + ahead, *m.actuator_ctrlrange.T)
     U[a + n - 1:] = np.nan
     step = lambda flag: np.concatenate([[flag[0]], flag.reshape(n, SUBSTEPS).any(1)[:-1]])  # What happened on the way to each state.
     on = {}
