@@ -8,7 +8,7 @@ from src.ride import HZ, START, Rider, stood, trial
 
 def fake_ollie(**changes):
     """A hand-made recording of a clean ollie. Tests the judge only. No simulated ollie exists yet."""
-    t = np.arange(3 * HZ) / HZ
+    t = np.arange(5 * HZ) / HZ
     up, down = 1.0, 1.35
     air = (t >= up) & (t < down)
     trace = {
@@ -17,7 +17,7 @@ def fake_ollie(**changes):
         "tail_ground": (t > .97) & (t < up), "wheels": ~air, "deck_ground": np.zeros(t.size, bool),
         "gap_m": np.where(air, .15 * np.sin(np.pi * (t - up) / (down - up)), 0), "spin_rad": np.zeros(t.size),
         "flip_rad": np.zeros(t.size), "yaw_rad": np.zeros(t.size), "pelvis_z_m": np.full(t.size, .85), "upright": np.ones(t.size),
-        "vx_m_s": np.ones(t.size),
+        "vx_m_s": np.ones(t.size), "body_deck": np.zeros(t.size, bool),
     }
     trace.update({k: f(t, trace[k]) for k, f in changes.items()})
     return np.rec.fromarrays(list(trace.values()), names=list(trace))
@@ -112,9 +112,26 @@ class JudgeTests(unittest.TestCase):
             "rider left the board": {"foot_ground": lambda t, v: v | (t > 1.2)},
             "did not ride away": {"body_ground": late},
             "stopped rolling": {"vx_m_s": lambda t, v: np.where(t > 1.5, 0, v)},
+            "held the board": {"body_deck": lambda t, v: v | (t > 1.6) & (t < 2)},
         }.items():
             with self.subTest(reason=reason):
                 self.assertEqual(score(fake_ollie(**changes)), reason)
+
+    def test_short_lapses_after_landing_are_forgiven(self):
+        """Touchdown is at 1.35 s and the feet are first checked at 1.45 s. No single instant may decide an attempt."""
+        during = lambda a, b, value: lambda t, v: np.where((t > a) & (t < b), value, v)
+        for name, column, value in (("foot", "front_foot", False), ("other foot", "rear_foot", False), ("wheels", "wheels", False), ("speed", "vx_m_s", -1.)):
+            for start in (1.44, 1.6, 3.):
+                with self.subTest(name=name, start=start):
+                    self.assertEqual(score(fake_ollie(**{column: during(start, start + .03, value)})), "ollie")
+                    self.assertNotEqual(score(fake_ollie(**{column: during(start, start + .08, value)})), "ollie")
+
+    def test_must_stay_in_control_after_landing(self):
+        for name, changes in {"falls 2 s later": {"body_ground": lambda t, v: v | (t > 3.35)}, "foot down 2 s later": {"foot_ground": lambda t, v: v | (t > 3.35)},
+                              "steps off 2 s later": {"rear_foot": lambda t, v: v & (t < 3.35)}, "tips over": {"upright": lambda t, v: np.where(t > 3, .6, v)}}.items():
+            with self.subTest(name=name):
+                self.assertEqual(score(fake_ollie(**changes)), "did not ride away")
+        self.assertEqual(score(fake_ollie()[:3 * HZ]), "recording too short")
 
     def test_flip_is_not_an_ollie(self):
         t = fake_ollie(flip_rad=lambda t, v: 2 * np.pi * np.clip((t - 1) / .35, 0, 1))

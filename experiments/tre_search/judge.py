@@ -19,9 +19,9 @@ def play(U,sec=None):
 def nudge(a):
     s,late=a; g=np.random.default_rng(s); U=full(); j=np.zeros_like(U); E=.05*(S.Ln@g.normal(size=(S.K,len(S.act))))*S.scale; j[:,S.act]=np.stack([np.interp(np.arange(len(U)),np.linspace(0,len(U),S.K),c) for c in E.T],1); 
     if late: j[:L.N1]=0
-    return score(play(np.clip(U+j,S.lo,S.hi)),'tre flip')
+    return score(play(np.clip(U+j,S.lo,S.hi)),'tre flip',1.)
 if __name__=='__main__':
-    U=full(); t=play(U); print('OFFICIAL SCORE:',score(t,'tre flip')); a,b=flight(t); q=turned(t,max(0,a-480),min(b+160,len(t)-1)); print('spin',round(np.degrees(q[0])),'flip',round(np.degrees(q[1])),'airtime ms',round((b-a)*1000/HZ),'clearance cm',round(100*t.gap_m[a:b].max(),1),'max torque share',round(t.torque_share.max(),2),'recording after touchdown s',round((len(t)-b)/HZ,2)); print([(round(float(x)-S.LEAD,3),n) for x,n in events(t)][:16])
+    U=full(); t=play(U); print('SCORE OVER 1 S OF RIDING:',score(t,'tre flip',1.)); a,b=flight(t); q=turned(t,max(0,a-480),min(b+160,len(t)-1)); print('spin',round(np.degrees(q[0])),'flip',round(np.degrees(q[1])),'airtime ms',round((b-a)*1000/HZ),'clearance cm',round(100*t.gap_m[a:b].max(),1),'max torque share',round(t.torque_share.max(),2),'recording after touchdown s',round((len(t)-b)/HZ,2)); print([(round(float(x)-S.LEAD,3),n) for x,n in events(t)][:16])
     tail=np.flatnonzero(t.tail_ground[:a+1]); print('tail on ground before takeoff ms',round(len(tail)*1000/HZ,1),'penetration mm',round(1000*t.penetration_m.max(),1))
     with Pool(8) as p: 
         r=p.map(nudge,[(i,False) for i in range(48)]); print('nudged everywhere:',{k:r.count(k) for k in set(r)}); r=p.map(nudge,[(i,True) for i in range(48)]); print('nudged only after the scoop:',{k:r.count(k) for k in set(r)})

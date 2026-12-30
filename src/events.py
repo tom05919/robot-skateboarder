@@ -2,9 +2,10 @@
 
 import numpy as np
 
-# Proposed limits. Freeze them before measuring a trained policy.
+# The owner approved these limits on 2026-12-29, after an audit of the first version. TRAINING_LOG.md has the evidence.
 MIN_AIR_S, MIN_GAP_M, MAX_TURN = .10, .05, np.deg2rad(45)
-CATCH_S, RIDE_AWAY_S, MIN_ROLL_M_S = .10, 1.0, .05
+CATCH_S, RIDE_AWAY_S, MIN_ROLL_M_S = .10, 2.5, .05
+LAPSE_S = .05  # After landing, a foot, the wheels or the rolling speed may lapse for less than this. A single physics step decides nothing.
 # Whole turns of the board (spin, flip) for a regular rider. Backside spin and kickflip are both negative.
 TURNS = {"ollie": (0, 0), "tre flip": (-2 * np.pi, -2 * np.pi)}
 SETUP_S, FREE_S = .30, .05  # Turns are counted from this long before takeoff. The board must be off both feet this long.
@@ -66,9 +67,10 @@ def turned(trace, a, b):
     return heading[b] - heading[a], trace.flip_rad[b] - trace.flip_rad[a]
 
 
-def score(trace, trick="ollie"):
-    """Return the trick's name or the first reason it was not one."""
+def score(trace, trick="ollie", ride=RIDE_AWAY_S):
+    """Return the trick's name or the first reason it was not one. `ride` is how long the rider must stay in control after landing."""
     t = trace.time_s
+    steady = lambda flag: debounce(flag, t, gap=LAPSE_S)
     if (trace.foot_ground | trace.body_ground).any():
         rider_down = t[(trace.foot_ground | trace.body_ground).argmax()]
     else:
@@ -100,15 +102,16 @@ def score(trace, trick="ollie"):
         got = turned(trace, max(0, a - int(SETUP_S / (t[1] - t[0]))), landed)
         if any(abs(x - want) > MAX_TURN for x, want in zip(got, TURNS[trick])):
             return "wrong rotation"
-    after = (t >= t[b] + CATCH_S) & (t <= t[b] + CATCH_S + RIDE_AWAY_S)
-    if t[-1] < t[b] + CATCH_S + RIDE_AWAY_S:
+    after = (t >= t[b] + CATCH_S) & (t <= t[b] + CATCH_S + ride)
+    if t[-1] < t[b] + CATCH_S + ride:
         return "recording too short"
-    if not (trace.front_foot[after][0] and trace.rear_foot[after][0]):
+    if not (steady(trace.front_foot)[after][0] and steady(trace.rear_foot)[after][0]):
         return "missed catch"
-    wheels = debounce(trace.wheels, t, gap=.05)[after]
-    feet = debounce(trace.front_foot & trace.rear_foot, t, gap=.05)[after]
+    wheels, feet = steady(trace.wheels)[after], steady(trace.front_foot & trace.rear_foot)[after]
     if rider_down <= t[after][-1] or not wheels.all() or not feet.all() or trace.upright[after].min() < .7:
         return "did not ride away"
-    if trace.vx_m_s[after].min() < MIN_ROLL_M_S:
+    if trace.body_deck[after].any():  # A knee or a hand on the board is not a landing.
+        return "held the board"
+    if not steady(trace.vx_m_s >= MIN_ROLL_M_S)[after].all():
         return "stopped rolling"
     return trick
