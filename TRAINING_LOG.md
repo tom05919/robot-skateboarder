@@ -119,6 +119,8 @@ On 60 fresh practice starts per trick, with the scorer of rule 2. Disturbed mean
 | `stand_steady` 29,589, new landing | 60 | 60 | 60 | 56 |
 | `stand_steady` 30,003, new landing | 60 | 60 | 59 | 56 |
 
+The full test adds a random wait of up to 4 s before the cue, and in the disturbed attempts one shove of 20 to 40 N for 0.1 s. On practice starts, `stand_steady` 30,840 landed 39 of 40 normal tre flips and 36 of 40 disturbed ones. It had only trained on holding that stance for about half a second.
+
 ## Tre flip, before any training
 
 2026-12-29. No policy has been trained for the tre flip. This is the search for a motion worth copying. **One simulated attempt lands an official tre flip.** It is a planned motion, not a trained policy. Files are in `runs/m5/search/`, with one clip per milestone in `clips/`.
@@ -582,3 +584,5 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | stand_steady tre flip | 30840 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_030840.mp4` |
 | stand_steady ollie | 31257 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_031257.mp4` |
 | stand_steady tre flip | 31257 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_031257.mp4` |
+| stand_steady ollie | 31675 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_031675.mp4` |
+| stand_steady tre flip | 31675 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_031675.mp4` |
