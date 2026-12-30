@@ -17,7 +17,7 @@ SMOOTH, QUICK = .5, .05  # Default cost of changing motor commands while riding,
 LOOSE = 4.  # Cost of each foot that is off the deck when it should be planted. Without it a foot may bounce after landing.
 STALL, ROLL = 20., .4  # Cost per m/s that the board is slower than ROLL once it has landed. A foot slapping down can stop it for an instant.
 # The cost stops growing at a standstill, so that ending the attempt never pays better.
-KICK, APART = 4., 1.  # Cost per m/s that body and board move apart faster than APART while falling down stairs. A stomp that is right on flat ground
+KICK, APART = 8., 1.  # Cost per m/s that body and board move apart faster than APART while falling down stairs. A stomp that is right on flat ground
 # throws the board away when half a metre is still to go.
 CAUSES = ("height", "tilt", "foot_strayed", "board_over", "no_pop", "no_air", "stepped_off", "body_down", "turned", "hit_step")  # In the order of Task.lost.
 
