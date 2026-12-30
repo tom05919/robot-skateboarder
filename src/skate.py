@@ -64,7 +64,7 @@ class Skater:
 
     def due(self, d, miss=0.0):
         """Is this the moment to cue a trick down stairs? Whoever gives the cue watches the board roll toward the edge and calls it so that
-        the pop lands near the right spot. The policy only receives the cue. It is never told where it is, how fast it rolls, or about stairs."""
+        the pop lands near the right spot. The policy has the motion for that many stairs and receives the cue. It is never told where the edge is or how fast it rolls."""
         lead = (int(self.z["pop"]) - int(self.z["hold"])) / 50
         return d.qpos[self.board_q] + d.qvel[self.board_v] * lead >= float(self.z["pop_x"]) + miss
 
