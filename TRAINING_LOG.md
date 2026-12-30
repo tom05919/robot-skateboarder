@@ -61,8 +61,10 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 43 | `big_g` | 05:06 | Prime, H100 | 553 it, 20 min | From run 40, with 2.5 times larger steps and 8 of every 22 robots on the three-stair tre flip | **Larger steps made it worse.** Tre flips went from 10, 9, 10 and 7 of 10 to 10, 8, 6 and 6. Stopped |
 | 44 | `down_j` | 05:06 | Adroit, 2,048 robots | about 1,050 it, 20 min | The same idea, from run 41, with twice the step size | The same: 10, 9, 8 and 5 of 10. Stopped |
 | 45 | `big_h` | 05:26 | Prime, H100 | about 750 it, 34 min | From run 40 again, back to small steps. Two policy updates per round instead of one, three for the world model instead of five, at half its step size, and fewer random leg changes | About the same place: 95, 90, 91 and 74 of 100 tre flips on flat, 1, 2 and 3 stairs. Stopped for the corrected plan |
-| 47 | `big_i` | 06:07 | Prime, H100 | up to 118 min | From run 45, with the corrected fall: no pay for pressing on a falling board, less leg stretch, and both feet planned on at touchdown | See [Stairs](#stairs) |
-| 48 | `down_l` | 06:08 | Adroit, 2,048 robots | up to 115 min | The same, from run 46 | See [Stairs](#stairs) |
+| 47 | `big_i` | 06:01 | Prime, H100 | about 420 it, 17 min | From run 45, with the corrected fall: no pay for pressing on a falling board, less leg stretch, and both feet planned on at touchdown | Same scores as before. It still stomped the board down at up to 5 m/s, so taking away the reward for contact was not enough. Stopped |
+| 48 | `down_l` | 06:03 | Adroit, 2,048 robots | about 650 it, 16 min | The same, from run 46 | The same. Stopped |
+| 49 | `big_j` | 06:22 | Prime, H100 | up to 100 min | From run 47. Pushing body and board apart faster than 1 m/s while falling now costs reward. The plan peaks at 0.9 m/s | See [Stairs](#stairs) |
+| 50 | `down_m` | 06:23 | Adroit, 2,048 robots | up to 115 min | The same, from run 48 | See [Stairs](#stairs) |
 | 46 | `down_k` | 05:27 | Adroit, 2,048 robots | up to 115 min | The same from run 41, with half the policy's step size | See [Stairs](#stairs) |
 
 **Read the scores in rows 19 to 24 with care.** They use the old scorer, rule 1. An audit on 2026-12-29 found it too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
@@ -1218,3 +1220,52 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | down_k ollie down 3 | 1407 | 2 | 19/20 | 19/20 | 20/20 | 16.6 cm | 0.01 | not filmed |
 | down_k tre flip down 1 | 1407 | 2 | 18/20 | 20/20 | 20/20 | 24.5 cm | 0.03 | not filmed |
 | down_k tre flip down 2 | 1407 | 2 | 15/20 | 20/20 | 20/20 | 24.5 cm | 0.04 | not filmed |
+| down_k tre flip down 3 | 1407 | 2 | 13/20 | 16/20 | 20/20 | 24.4 cm | 0.04 | not filmed |
+| down_k ollie | 1660 | 2 | 20/20 | 20/20 | 20/20 | 15.8 cm | 0.01 | not filmed |
+| down_k tre flip | 1660 | 2 | 20/20 | 20/20 | 20/20 | 24.2 cm | 0.02 | not filmed |
+| down_k ollie down 1 | 1660 | 2 | 20/20 | 20/20 | 20/20 | 16.1 cm | 0.01 | not filmed |
+| down_k ollie down 2 | 1660 | 2 | 20/20 | 20/20 | 20/20 | 16.3 cm | 0.01 | not filmed |
+| down_k ollie down 3 | 1660 | 2 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | not filmed |
+| down_k tre flip down 1 | 1660 | 2 | 19/20 | 20/20 | 20/20 | 24.4 cm | 0.03 | not filmed |
+| down_k tre flip down 2 | 1660 | 2 | 18/20 | 20/20 | 20/20 | 24.4 cm | 0.03 | not filmed |
+| down_k tre flip down 3 | 1660 | 2 | 12/20 | 14/20 | 20/20 | 23.9 cm | 0.04 | not filmed |
+| down_k ollie | 1913 | 2 | 20/20 | 20/20 | 20/20 | 15.8 cm | 0.01 | not filmed |
+| down_k tre flip | 1913 | 2 | 20/20 | 20/20 | 20/20 | 24.3 cm | 0.03 | not filmed |
+| down_k ollie down 1 | 1913 | 2 | 20/20 | 20/20 | 20/20 | 16.0 cm | 0.02 | not filmed |
+| down_k ollie down 2 | 1913 | 2 | 20/20 | 20/20 | 20/20 | 16.4 cm | 0.01 | not filmed |
+| down_l ollie | 178 | 2 | 20/20 | 20/20 | 20/20 | 15.4 cm | 0.01 | not filmed |
+| down_l tre flip | 178 | 2 | 20/20 | 20/20 | 20/20 | 24.3 cm | 0.04 | not filmed |
+| down_l ollie down 1 | 178 | 2 | 20/20 | 20/20 | 20/20 | 15.9 cm | 0.01 | not filmed |
+| down_l ollie down 2 | 178 | 2 | 19/20 | 19/20 | 20/20 | 16.2 cm | 0.01 | not filmed |
+| down_l ollie down 3 | 178 | 2 | 20/20 | 20/20 | 20/20 | 16.4 cm | 0.01 | not filmed |
+| down_k ollie down 3 | 1913 | 2 | 19/20 | 19/20 | 20/20 | 16.5 cm | 0.01 | not filmed |
+| down_k tre flip down 1 | 1913 | 2 | 17/20 | 19/20 | 20/20 | 24.6 cm | 0.03 | not filmed |
+| down_k tre flip down 2 | 1913 | 2 | 18/20 | 20/20 | 20/20 | 24.7 cm | 0.03 | not filmed |
+| down_k tre flip down 3 | 1913 | 2 | 14/20 | 16/20 | 20/20 | 24.5 cm | 0.06 | not filmed |
+| down_l tre flip down 1 | 178 | 2 | 19/20 | 20/20 | 20/20 | 24.4 cm | 0.03 | not filmed |
+| down_l tre flip down 2 | 178 | 2 | 16/20 | 19/20 | 20/20 | 24.3 cm | 0.03 | not filmed |
+| down_l tre flip down 3 | 178 | 2 | 13/20 | 16/20 | 20/20 | 24.3 cm | 0.03 | not filmed |
+| down_k ollie | 2167 | 2 | 20/20 | 20/20 | 20/20 | 15.8 cm | 0.01 | not filmed |
+| down_k tre flip | 2167 | 2 | 19/20 | 19/20 | 20/20 | 24.0 cm | 0.03 | not filmed |
+| down_k ollie down 1 | 2167 | 2 | 20/20 | 20/20 | 20/20 | 16.1 cm | 0.01 | not filmed |
+| down_k ollie down 2 | 2167 | 2 | 20/20 | 20/20 | 20/20 | 16.3 cm | 0.01 | not filmed |
+| down_l ollie | 446 | 2 | 20/20 | 20/20 | 20/20 | 15.4 cm | 0.01 | not filmed |
+| down_l tre flip | 446 | 2 | 20/20 | 20/20 | 20/20 | 24.6 cm | 0.03 | not filmed |
+| down_l ollie down 1 | 446 | 2 | 20/20 | 20/20 | 20/20 | 15.8 cm | 0.01 | not filmed |
+| down_l ollie down 2 | 446 | 2 | 20/20 | 20/20 | 20/20 | 16.2 cm | 0.01 | not filmed |
+| down_l ollie down 3 | 446 | 2 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.01 | not filmed |
+| down_k ollie down 3 | 2167 | 2 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | not filmed |
+| down_k tre flip down 1 | 2167 | 2 | 20/20 | 20/20 | 20/20 | 24.7 cm | 0.03 | not filmed |
+| down_k tre flip down 2 | 2167 | 2 | 18/20 | 20/20 | 20/20 | 24.5 cm | 0.03 | not filmed |
+| down_k tre flip down 3 | 2167 | 2 | 14/20 | 14/20 | 20/20 | 24.4 cm | 0.05 | not filmed |
+| down_l tre flip down 1 | 446 | 2 | 20/20 | 20/20 | 20/20 | 25.0 cm | 0.02 | not filmed |
+| down_l tre flip down 2 | 446 | 2 | 14/20 | 18/20 | 20/20 | 25.0 cm | 0.04 | not filmed |
+| down_l tre flip down 3 | 446 | 2 | 14/20 | 15/20 | 20/20 | 25.0 cm | 0.03 | not filmed |
+| down_k ollie | 2425 | 2 | 20/20 | 20/20 | 20/20 | 16.0 cm | 0.01 | not filmed |
+| down_k tre flip | 2425 | 2 | 20/20 | 20/20 | 20/20 | 24.1 cm | 0.03 | not filmed |
+| down_k ollie down 1 | 2425 | 2 | 20/20 | 20/20 | 20/20 | 16.1 cm | 0.01 | not filmed |
+| down_l ollie | 711 | 2 | 20/20 | 20/20 | 20/20 | 15.0 cm | 0.01 | not filmed |
+| down_l tre flip | 711 | 2 | 20/20 | 20/20 | 20/20 | 24.4 cm | 0.03 | not filmed |
+| down_l ollie down 1 | 711 | 2 | 20/20 | 20/20 | 20/20 | 15.8 cm | 0.02 | not filmed |
+| down_l ollie down 2 | 711 | 2 | 20/20 | 20/20 | 20/20 | 16.2 cm | 0.02 | not filmed |
+| down_l ollie down 3 | 711 | 2 | 19/20 | 19/20 | 20/20 | 16.3 cm | 0.01 | not filmed |
