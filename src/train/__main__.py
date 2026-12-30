@@ -38,7 +38,8 @@ def arguments(argv=None):
     add("--threads", type=int, default=4, help="CPU threads for --native")
     add("--compile", action=argparse.BooleanOptionalAction, default=torch.cuda.is_available(), help="fuse GPU kernels with torch.compile")
     add("--seed", type=int, default=0)
-    add("--lr", type=float, default=4e-4)
+    add("--lr", type=float, default=4e-4, help="step size. Also replaces the saved one when resuming")
+    add("--shares", type=widths, help="with several clips, how many of every so many worlds practice each, such as 1,2")
     add("--pi-hidden", type=widths, default=(1024, 512, 256))
     add("--wm-hidden", type=widths, default=(1024, 1024, 1024))
     add("--contacts", type=int, default=96, help="contact slots per world, pooled over all worlds. Raise it if the log warns, because running out can crash")
@@ -52,6 +53,7 @@ def arguments(argv=None):
     group.add_argument("--warmup", type=int, default=64, help="control steps before any update")
     group.add_argument("--wm-first", type=int, default=200, help="iterations that train only the world model")
     group.add_argument("--sim-steps", type=int, default=1, help="control steps per iteration")
+    group.add_argument("--ema", type=float, default=.995, help="how slowly the saved policy follows the one being trained")
     group.add_argument("--vary", type=float, default=0., help="share of worlds that also make large, slow leg changes")
     group.add_argument("--wm-updates", type=int, default=5)
     group.add_argument("--pi-updates", type=int, default=1)
@@ -97,7 +99,7 @@ def train(args):
     body = Body(args.device)
     ref = load(args.ref, body)
     task = Task(body, ref, args.smooth)
-    env = Env(task, args.num_envs, args.native, args.seed + (old["iteration"] if old else 0), scale=args.start_noise,
+    env = Env(task, args.num_envs, args.native, args.seed + (old["iteration"] if old else 0), scale=args.start_noise, shares=args.shares,
               threads=args.threads, contacts=args.contacts, rows=args.rows)
     say(f"{time.strftime('%F %T')} {json.dumps(vars(args))}")
     for r in getattr(ref, "parts", [ref]):
@@ -120,6 +122,9 @@ def train(args):
                         raise
                     say(f"{name} has a new size, so it starts untrained")
     if old:
+        for name, part in trainer.parts().items():
+            for g in part.param_groups if name.startswith("opt") else ():
+                g["lr"] = args.lr
         start, steps, trainer.count, trainer.updates = old["iteration"], old["steps"], old["count"], old["count"]
         env.lost.copy_(old["env"]["lost"]), env.seen.copy_(old["env"]["seen"])
         say(f"resumed at iteration {start}. The replay buffer and simulator states start fresh.")

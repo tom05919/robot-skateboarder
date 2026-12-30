@@ -10,7 +10,7 @@ from .body import DIM, FLAGS, flat, unflat
 from .nets import HIST, Critic, Policy, World
 from .task import OBS, STEP
 
-GAMMA, LAM, HORIZON, WINDOW, EMA = .99, .95, 32, 8, .995
+GAMMA, LAM, HORIZON, WINDOW = .99, .95, 32, 8
 CONTACT_LOSS = .1  # Weight of contact prediction next to a state error of one typical change.
 
 
@@ -161,7 +161,7 @@ class WorldTrainer:
             riding = self.task.riding[torch.cat(frames[1:])]
             shake = ((torch.cat(acts) - torch.cat(befores)) ** 2).sum(-1)[riding].mean()
             self.updates += 1  # A short average at first, so the untrained start does not linger.
-            torch._foreach_lerp_(list(self.ema.parameters()), list(self.pi.parameters()), 1 - min(EMA, self.updates / (self.updates + 10)))
+            torch._foreach_lerp_(list(self.ema.parameters()), list(self.pi.parameters()), 1 - min(self.args.ema, self.updates / (self.updates + 10)))
             for a, b in zip(self.ema.buffers(), self.pi.buffers()):
                 a.copy_(b)
             every = type(s)(*(torch.cat(x) for x in zip(*states)))

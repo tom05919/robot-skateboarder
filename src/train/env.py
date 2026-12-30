@@ -14,7 +14,7 @@ STAGES = ("attempts", "length", "pop", "air", "catch", "finish", "clearance", "s
 
 
 class Env:
-    def __init__(self, task, n, native=False, seed=0, copies=32, varied=True, probes=None, scale=1., **kw):
+    def __init__(self, task, n, native=False, seed=0, copies=32, varied=True, probes=None, scale=1., shares=None, **kw):
         self.task, self.body, self.ref, self.n = task, task.body, task.ref, n
         self.device = dev = self.body.device
         self.sim = make_sim(self.body, n, sample_variants(min(n, VARIANTS), seed) if varied else None, native, **kw)
@@ -29,7 +29,8 @@ class Env:
         self.air, self.best, self.peak = zeros(), zeros(), zeros()
         r = self.ref
         self.count = len(r.tricks)
-        self.trick = torch.arange(n, device=dev) % self.count  # Each world practices one trick.
+        turn = torch.tensor([k for k, s in enumerate(shares or [1] * self.count) for _ in range(s)], device=dev)
+        self.trick = turn[torch.arange(n, device=dev) % len(turn)]  # Each world practices one trick.
         bins = (r.clip - 1) // BIN + 1
         middle = torch.arange(bins, device=dev) * BIN + BIN // 2
         self.mine = torch.stack([(middle >= a) & (middle < a + c + BIN // 2) for a, c in zip(r.firsts, r.clips)]).float()

@@ -222,6 +222,7 @@ class TrainTests(unittest.TestCase):
             step = env.step(both.act[env.f])
             self.assertTrue(((step["f"] < a) == (env.trick == 0)).all())
             self.assertTrue(((env.f < a) == (env.trick == 0)).all())
+        self.assertEqual(Env(t, 9, native=True, seed=0, copies=2, varied=False, shares=(1, 2)).trick.tolist(), [0, 1, 1] * 3)
         self.assertEqual(env.report()["groups"], ["explore ollie", "explore tre flip", "probe ollie", "probe tre flip"])
 
     def test_shaking_costs_more_while_riding(self):
