@@ -17,14 +17,15 @@ else:
     from src.train.env import Env
     from src.train.evaluate import Controller, Start, attempt
     from src.train.nets import World
-    from src.train.ref import Ref
+    from src.train.ref import Ref, Refs
     from src.train.rot import exp, log, mat_quat, mm, quat_mat
     from src.train.sim import NativeSim, WarpSim, sample_variants, scenes
     from src.train.standin import make
-    from src.train.task import OBS, STEP, Task
+    from src.train.task import OBS, ROLL, STEP, Task
     from src.train.wm import WorldTrainer
 
 REAL = Path("runs/m3/ref/ollie.npz")
+TRE = Path("runs/m5/ref/tre.npz")  # The motion that training copies. Written by src.tre_plan in the scoring version of MuJoCo.
 SMALL = ["--native", "--num-envs", "8", "--pi-hidden", "32,32", "--wm-hidden", "64,64", "--wm-batch", "32", "--pi-batch", "16", "--warmup", "20",
          "--wm-first", "1", "--no-compile", "--rollout", "8", "--log-every", "2"]
 
@@ -184,15 +185,18 @@ class TrainTests(unittest.TestCase):
             self.assertLess(t.fading(r.S, r.on, f).max(), .03)
             self.assertLess(r.outside, 1e-6)
 
+    @unittest.skipUnless(TRE.exists(), "Write it with src.tre_plan")
     def test_tre_flip_reference(self):
         """The approved motion must be trackable: high reward, never lost, and one step early or late must still count as on course."""
-        from src.tre_plan import PLAN, reference
-        raw = reference(np.load(PLAN), .2, .2)
+        raw = dict(np.load(TRE))
         r = Ref(raw, self.body)
+        self.assertGreater(r.speed, .5)  # It must still roll forward after landing.
         t, f = Task(self.body, r), torch.arange(r.T)
         self.assertTrue(r.turns)
         args = (r.act[(f - 1).clamp(min=0)], r.act[(f - 2).clamp(min=0)])
-        self.assertGreater(t.reward(r.S, r.on, f, *args).min() / STEP, .8)
+        rolling = ~t.landed | (r.S.bv[:, 0] > ROLL)  # The plan nearly stops the board for five steps after landing, and that costs.
+        self.assertLess((~rolling).sum(), 6)
+        self.assertGreater(t.reward(r.S, r.on, f, *args)[rolling].min() / STEP, .8)
         self.assertFalse(t.over(r.S, r.on, f).any())
         s = r.S.map(lambda x: x.clone().requires_grad_())  # Exactly on course is where a square root can fail.
         t.fading(s, r.on, f).sum().backward()
@@ -204,18 +208,18 @@ class TrainTests(unittest.TestCase):
         planned = np.isfinite(raw["target"]).all(1).nonzero()[0]
         torch.testing.assert_close(t.target(r.act[planned]), torch.tensor(raw["target"][planned], dtype=torch.float32), atol=2e-5, rtol=1e-5)
 
+    @unittest.skipUnless(TRE.exists(), "Write it with src.tre_plan")
     def test_two_tricks_at_once(self):
         """Joined clips must score each trick as it would score alone, and no attempt may run from one trick into the other."""
-        from src.train.ref import Refs
-        from src.tre_plan import PLAN, reference
-        both = Refs([make(), reference(np.load(PLAN), .2, .2)], self.body)
+        both = Refs([make(), dict(np.load(TRE))], self.body)
         t, f = Task(self.body, both), torch.arange(both.T)
         a = both.begin[1]
         self.assertEqual(both.tricks, ["ollie", "tre flip"])
         self.assertEqual((int(both.next[a - 1]), int(both.next[-1])), (a - 1, both.T - 1))
         before = torch.maximum(f - 1, torch.where(f < a, 0, a))
         args = (both.act[before], both.act[torch.maximum(before - 1, torch.where(f < a, 0, a))])
-        self.assertGreater(t.reward(both.S, both.on, f, *args).min() / STEP, .8)
+        rolling = ~t.landed | (both.S.bv[:, 0] > ROLL)
+        self.assertGreater(t.reward(both.S, both.on, f, *args)[rolling].min() / STEP, .8)
         self.assertFalse(t.over(both.S, both.on, f).any())
         env = Env(t, 8, native=True, seed=0, copies=2, varied=False, probes=4)
         for _ in range(60):
@@ -239,6 +243,23 @@ class TrainTests(unittest.TestCase):
         air, landed = t.reward(r.S.map(lambda x: x[f]), touch[f], f, r.act[f - 1], r.act[f - 2], parts=True)[2]["loose_foot"]
         self.assertEqual(air, 0)
         self.assertGreater(landed, 1)
+
+    @unittest.skipUnless(TRE.exists(), "Write it with src.tre_plan")
+    def test_landing_asks_for_planted_feet_and_a_rolling_board(self):
+        """The planned tre flip hops its front foot and nearly stops the board just after landing. Copying that must not pay."""
+        r = Refs([make(), dict(np.load(TRE))], self.body)
+        t = Task(self.body, r)
+        for k, part in enumerate(r.parts):
+            self.assertTrue(part.on_lo[part.land + 4:, [FRONT, REAR]].all(), part.trick)
+            self.assertFalse(part.on_lo[part.pop + 3:part.catch - 2, [FRONT, REAR]].any(), part.trick)
+            f = r.begin[k] + torch.tensor([part.land - 4, part.land + 6])
+            s = r.S.map(lambda x: x[f])
+            pay = lambda v: t.reward(s._replace(bv=s.bv * 0 + torch.tensor([v, 0, 0])), r.on[f], f, r.act[f - 1], r.act[f - 2], parts=True)
+            self.assertEqual(pay(1.)[2]["stall"].tolist(), [0, 0])
+            air, landed = pay(0.)[2]["stall"]
+            self.assertEqual(float(air), 0)
+            self.assertGreater(float(landed), 1)
+            self.assertGreater(float(pay(-1.)[0][1]), 0)  # Still better than ending the attempt.
 
     def test_reward_ignores_place_and_direction(self):
         _, s = self.scrambled()

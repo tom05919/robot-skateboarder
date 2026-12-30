@@ -46,6 +46,8 @@ def replay(plan):
 def reference(plan, lead, ride):
     """Roll in, do the planned trick, and roll away holding the last pose. Same layout as src.reference, plus exact speeds and commands."""
     r, trace, q, v = replay(plan)
+    if score(trace, "tre flip") != "tre flip":  # The plan is blind, so another MuJoCo version can break it.
+        raise RuntimeError(f"The plan does not land in MuJoCo {mj.__version__}. Write the reference with the version in requirements.txt.")
     m, n = r.model, len(q)
     root = m.jnt_qposadr[m.body("g1_pelvis").jntadr[0]]
     body = np.load(BODY)

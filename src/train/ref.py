@@ -85,6 +85,9 @@ class Ref:
         on = np.zeros((self.T, len(FLAGS)))
         for i, k in ((FRONT, "front_on"), (REAR, "rear_on"), (TAIL, "tail_down"), (WHEEL, "wheels_down")):
             on[:, i] = a[k]
+        land = int(np.clip(round(float(raw["t_land"]) / DT), 0, n - 1))
+        for i in (FRONT, REAR):  # The planned tre flip hops its front foot just after landing. Once a foot is back, ask it to stay.
+            on[land + on[land:, i].argmax():, i] = 1
         near = np.stack([np.roll(np.pad(on, ((1, 1), (0, 0)), "edge"), k, 0)[1:-1] for k in (-1, 0, 1)])
         self.on, self.on_lo, self.on_hi = f(on), f(near.min(0)), f(near.max(0))  # One frame early or late is fine.
         # A strike lasts milliseconds and shows up in the step that ends just after it, so give credit around that moment.
