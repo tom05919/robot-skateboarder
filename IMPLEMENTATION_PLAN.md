@@ -306,6 +306,14 @@ The regular-stance G1 preview uses CJ2's estimated 0.74 m leg length for scaling
 
 **Exit check.** A user can select, trigger, reset, and replay both learned skills at real-time speed and inspect how the rider responded to disturbances. Document hardware, checkpoint, control latency, test ranges, and actual success rates. Leave a clean setup path, a demo command, an evaluation command, and a short walkthrough of one success and one failure. Verify from a clean checkout using the documented asset and checkpoint locations.
 
+### M7 — Share it
+
+Requested by the owner on 2026-12-30, for after the policy, the official tests and the crowd video are done.
+
+- **A video to post.** The owner's inspiration is `reference post video.mov` in their Downloads folder. Borrow ideas, not its structure, shots or words. Skateboarding is harder than the snowboarding it shows, because the board leaves the feet, and several strong clips already exist in `runs/`.
+- **A website where the policy runs live in the browser,** with a visual account of how the project got there. The inspiration is <https://brian-muen.github.io/snowboard-mimic/>. It must be visually interesting and must not copy that site.
+- **Before anything goes online,** get the owner's approval and check the rights to the April board graphic, the skate footage and anything made from it.
+
 ## Independent evaluation
 
 Write the scorer alongside the environment. It reads simulator state and contact events independently of the policy's reward. Count **every** full, cued attempt in the denominator. Distinguish preparation failure, weak pop, wrong rotation, board escape, missed catch, and post-landing fall.
