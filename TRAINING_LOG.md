@@ -37,9 +37,9 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 19 | `tre_scratch` | 17:10 | Adroit | 9,054 it, 111 min | **First tre flip training.** Everything from scratch. World model learns alone for 700 iterations, and 35% of robots also make large, varied leg changes | **First learned tre flips.** Best policy, iteration 8,695, lands 54 of 60 practice starts. Scores swing a lot between saves. Iteration 5,402 scored 19 of 20, but only 31 of 60 on more starts |
 | 20 | `tre_from_ollie` | 17:10 | Adroit | 8,962 it, 111 min | Same, but the policy starts from the end of run 18, which can already ride | Learned faster at first, then about level with run 19. Best on practice starts was iteration 6,974, with 50 of 60 |
 | 21 | `both` | 18:30 | Adroit | 13,446 it, 115 min | **One policy for both tricks.** From run 19 at about iteration 6,230. Half the robots practise the ollie, half the tre flip | **First policy that does both.** From iteration 4,565 on, ollies scored 15 to 20 of 20. Tre flips swung between 4 and 17 of 20. Best tre flip save, iteration 6,364, landed 29 of 40 practice starts |
-| 22 | `steady` | 19:52 | Adroit | up to 115 min | From run 21 at about iteration 9,400, to stop its tre flip swinging between saves. Steps 4x smaller, a longer average, and two thirds of the robots on the tre flip | Still running at the time of writing. Did not help the score. Balance after a tre flip improved, with 20 of 20 still up in many saves, but tre flips stayed at 4 to 13 of 20 and ollies slipped from 20 to as low as 7. Every missed ollie in 120 practice starts was a "missed catch". See the note on foot skips below |
-| 23 | `both_skips` | 21:40 | Adroit | up to 115 min | From the end of run 21, same settings. Training now feels short foot skips | Running |
-| 24 | `steady_skips` | after run 22 | Adroit | up to 115 min | From the end of run 22, same settings. Training now feels short foot skips | Waiting for run 22 |
+| 22 | `steady` | 19:52 | Adroit | 18,645 it, 115 min | From run 21 at about iteration 9,400, to stop its tre flip swinging between saves. Steps 4x smaller, a longer average, and two thirds of the robots on the tre flip | Did not help the score. Balance after a tre flip improved, with 20 of 20 still up in many saves, but tre flips stayed at 4 to 13 of 20 and ollies slipped from 20 to as low as 7. Every missed ollie in 120 practice starts was a "missed catch". See the note on foot skips below |
+| 23 | `both_skips` | 21:40 | Adroit | up to 115 min | From the end of run 21, same settings. Training now feels short foot skips | Still running. After 41 minutes ollies scored 19 or 20 of 20 in all eight saves. Tre flips rose from 4 to between 12 and 18 of 20. On 60 fresh practice starts, iteration 16,482 landed 60 ollies and 54 tre flips. Run 21's best save landed 60 and 48 on the same starts |
+| 24 | `steady_skips` | 21:49 | Adroit | up to 115 min | From the end of run 22, same settings. Training now feels short foot skips | Still running. After 31 minutes ollies recovered from 11 to 20 of 20, but tre flips stayed at 2 to 7 of 20 |
 
 **Foot skips.** The scorer checks both feet at one instant, 0.1 s after touchdown. In runs 21 and 22 a foot often left the deck for only 6 to 10 ms around then. Training marked a foot as planted if it touched at any moment in a 20 ms step, so it could not see these skips and never paid for them. It now uses the share of the step that each foot is on the board. The scoring rule has not changed. About half of the missed catches checked were gaps under 5 ms, which the scorer ignores everywhere except at that instant.
 
@@ -360,3 +360,35 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | steady tre flip | 17487 | 7/20 | 17/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_017487.mp4` |
 | steady ollie | 17901 | 14/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_017901.mp4` |
 | steady tre flip | 17901 | 9/20 | 17/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_017901.mp4` |
+| steady ollie | 18311 | 13/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_018311.mp4` |
+| steady tre flip | 18311 | 5/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady-tre-flip_018311.mp4` |
+| both_skips ollie | 13688 | 20/20 | 20/20 | 20/20 | 17.3 cm | 0.01 | `both_skips-ollie_013688.mp4` |
+| both_skips tre flip | 13688 | 4/20 | 15/20 | 20/20 | 25.3 cm | 0.02 | `both_skips-tre-flip_013688.mp4` |
+| steady ollie | 18645 | 9/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady-ollie_018645.mp4` |
+| steady tre flip | 18645 | 8/20 | 20/20 | 20/20 | 24.9 cm | 0.03 | `steady-tre-flip_018645.mp4` |
+| both_skips ollie | 14095 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_014095.mp4` |
+| both_skips tre flip | 14095 | 10/20 | 16/20 | 20/20 | 25.7 cm | 0.03 | `both_skips-tre-flip_014095.mp4` |
+| steady_skips ollie | 18885 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_018885.mp4` |
+| steady_skips tre flip | 18885 | 3/20 | 19/20 | 20/20 | 24.7 cm | 0.02 | `steady_skips-tre-flip_018885.mp4` |
+| both_skips ollie | 14502 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_014502.mp4` |
+| both_skips tre flip | 14502 | 11/20 | 16/20 | 20/20 | 25.6 cm | 0.03 | `both_skips-tre-flip_014502.mp4` |
+| steady_skips ollie | 19290 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_019290.mp4` |
+| steady_skips tre flip | 19290 | 5/20 | 17/20 | 20/20 | 25.0 cm | 0.02 | `steady_skips-tre-flip_019290.mp4` |
+| both_skips ollie | 14910 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `both_skips-ollie_014910.mp4` |
+| both_skips tre flip | 14910 | 6/20 | 13/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_014910.mp4` |
+| steady_skips ollie | 19687 | 19/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady_skips-ollie_019687.mp4` |
+| steady_skips tre flip | 19687 | 3/20 | 16/20 | 20/20 | 25.1 cm | 0.03 | `steady_skips-tre-flip_019687.mp4` |
+| both_skips ollie | 15305 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_015305.mp4` |
+| both_skips tre flip | 15305 | 18/20 | 19/20 | 20/20 | 24.8 cm | 0.03 | `both_skips-tre-flip_015305.mp4` |
+| steady_skips ollie | 20079 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_020079.mp4` |
+| steady_skips tre flip | 20079 | 7/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady_skips-tre-flip_020079.mp4` |
+| both_skips ollie | 15697 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_015697.mp4` |
+| both_skips tre flip | 15697 | 12/20 | 14/20 | 20/20 | 25.1 cm | 0.03 | `both_skips-tre-flip_015697.mp4` |
+| steady_skips ollie | 20470 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_020470.mp4` |
+| steady_skips tre flip | 20470 | 3/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady_skips-tre-flip_020470.mp4` |
+| both_skips ollie | 16090 | 19/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_016090.mp4` |
+| both_skips tre flip | 16090 | 12/20 | 18/20 | 20/20 | 25.5 cm | 0.04 | `both_skips-tre-flip_016090.mp4` |
+| steady_skips ollie | 20861 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady_skips-ollie_020861.mp4` |
+| steady_skips tre flip | 20861 | 2/20 | 19/20 | 20/20 | 24.9 cm | 0.04 | `steady_skips-tre-flip_020861.mp4` |
+| both_skips ollie | 16482 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_016482.mp4` |
+| both_skips tre flip | 16482 | 17/20 | 20/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_016482.mp4` |
