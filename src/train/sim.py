@@ -14,7 +14,7 @@ import mujoco as mj
 import numpy as np
 import torch
 
-from .body import FLAGS, SUBSTEPS, Body
+from .body import FLAGS, FRONT, REAR, SUBSTEPS, Body
 
 # Each world keeps one physical variant. Scales, except friction (absolute) and delay (physics steps, 0.6 ms each).
 RANGES = {"friction": (.7, 1.1), "trucks": (.75, 1.35), "board_mass": (.9, 1.1), "kp": (.92, 1.08), "kd": (.9, 1.1), "delay": (0, 8)}
@@ -60,6 +60,7 @@ class NativeSim:
         self.data = [mj.MjData(self.models[k]) for k in self.pick]
         self.qpos, self.qvel = torch.zeros(n, body.m.nq), torch.zeros(n, body.m.nv)
         self.flags = torch.zeros(n, len(FLAGS), dtype=torch.bool)
+        self.planted = torch.zeros(n, 2)  # Share of the last control step that the front and rear foot were on the board.
         self.pool, self.threads = ThreadPoolExecutor(threads), threads
         self.overflow, self.used, self.slots = torch.zeros(n, dtype=torch.int32), torch.zeros(1), 1
 
@@ -73,7 +74,7 @@ class NativeSim:
     def _run(self, rows, target, before):
         table = self.body.table
         for i in rows:
-            m, d, bits, late = self.models[self.pick[i]], self.data[i], 0, int(self.xi[i, 5])
+            m, d, bits, late, on = self.models[self.pick[i]], self.data[i], 0, int(self.xi[i, 5]), np.zeros(2)
             for k in range(SUBSTEPS):
                 if k == 0:
                     d.ctrl[:] = before[i] if late else target[i]
@@ -82,8 +83,11 @@ class NativeSim:
                 mj.mj_step(m, d)
                 if d.ncon:
                     g = d.contact.geom
-                    bits |= int(np.bitwise_or.reduce(table[g[:, 0], g[:, 1]]))
+                    now = int(np.bitwise_or.reduce(table[g[:, 0], g[:, 1]]))
+                    bits |= now
+                    on += now >> FRONT & 1, now >> REAR & 1
             self.qpos[i], self.qvel[i] = torch.from_numpy(d.qpos), torch.from_numpy(d.qvel)
+            self.planted[i] = torch.from_numpy(on / SUBSTEPS)
             for k in range(len(FLAGS)):
                 self.flags[i, k] = bool(bits >> k & 1)
 
@@ -109,12 +113,13 @@ class WarpSim:
             self.xi = torch.tensor(x[pick], device=self.device)
             self.late = wp.array(x[pick][:, 5].astype(np.int32), dtype=wp.int32)
             self.table = wp.array(body.table, dtype=wp.int32)
-            self.bits, self.tick, self.most = (wp.zeros(k, dtype=wp.int32) for k in (n, 1, 1))
+            self.bits, self.now, self.tick, self.most = (wp.zeros(k, dtype=wp.int32) for k in (n, n, 1, 1))
+            self.on = wp.zeros((n, 2), dtype=wp.int32)
             self.target, self.before = wp.zeros((n, 29), dtype=wp.float32), wp.zeros((n, 29), dtype=wp.float32)
             t = wp.to_torch
             self.qpos, self.qvel, self.warm = t(d.qpos), t(d.qvel), t(d.qacc_warmstart)
             self.overflow, self.niter, self._t, self._b = t(d.overflow), t(d.solver_niter), t(self.target), t(self.before)
-            self._bits, self.used, self.slots = t(self.bits), t(self.most), d.naconmax
+            self._bits, self._on, self.used, self.slots = t(self.bits), t(self.on), t(self.most), d.naconmax
             self.shift = torch.arange(len(FLAGS), device=self.device)
             self._kernels()
             self.qpos[:] = torch.tensor(body.start, dtype=torch.float32, device=self.device)
@@ -163,16 +168,25 @@ class WarpSim:
                 wp.atomic_or(bits, world[c], table[geom[c][0], geom[c][1]])
 
         @wp.kernel(enable_backward=False)
+        def gather(now: wp.array(dtype=int), bits: wp.array(dtype=int), on: wp.array2d(dtype=int)):
+            w = wp.tid()
+            bits[w] = bits[w] | now[w]
+            on[w, 0] = on[w, 0] + ((now[w] >> FRONT) & 1)
+            on[w, 1] = on[w, 1] + ((now[w] >> REAR) & 1)
+            now[w] = 0
+
+        @wp.kernel(enable_backward=False)
         def advance(tick: wp.array(dtype=int), pairs: wp.array(dtype=int), count: wp.array(dtype=int), most: wp.array(dtype=int)):
             tick[0] = tick[0] + 1
             most[0] = wp.max(most[0], wp.max(pairs[0], count[0]))
-        self.hold, self.touch, self.advance = hold, touch, advance
+        self.hold, self.touch, self.gather, self.advance = hold, touch, gather, advance
 
     def _substep(self):
         wp, d = self.wp, self.d
         wp.launch(self.hold, (self.n, 29), inputs=[self.tick, self.late, self.target, self.before], outputs=[d.ctrl])
         self.mjw.step(self.m, d)
-        wp.launch(self.touch, d.naconmax, inputs=[d.nacon, d.contact.geom, d.contact.worldid, self.table], outputs=[self.bits])
+        wp.launch(self.touch, d.naconmax, inputs=[d.nacon, d.contact.geom, d.contact.worldid, self.table], outputs=[self.now])
+        wp.launch(self.gather, self.n, inputs=[self.now], outputs=[self.bits, self.on])
         wp.launch(self.advance, 1, inputs=[self.tick, d.ncollision, d.nacon], outputs=[self.most])
 
     def write(self, mask, qpos, qvel):
@@ -186,13 +200,17 @@ class WarpSim:
         self._t.copy_(target)
         self._b.copy_(before)
         with self.wp.ScopedDevice(self.device):
-            self.bits.zero_(), self.tick.zero_()
+            self.bits.zero_(), self.on.zero_(), self.now.zero_(), self.tick.zero_()
             for _ in range(SUBSTEPS):
                 self._substep() if self.graph is None else self.wp.capture_launch(self.graph)
 
     @property
     def flags(self):
         return (self._bits[:, None] >> self.shift & 1).bool()
+
+    @property
+    def planted(self):
+        return self._on.float() / SUBSTEPS
 
 
 def make_sim(body, n, variants=None, native=False, **kw):

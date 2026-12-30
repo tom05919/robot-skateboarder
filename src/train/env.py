@@ -79,6 +79,8 @@ class Env:
         t, r, s, f, before = self.task, self.ref, self.state, self.f, self.before
         self.sim.step(t.target(a), t.target(before))
         n, touch = self.body.read(self.sim.qpos, self.sim.qvel).map(torch.clone), self.sim.flags.float()
+        # A foot can skip off the deck and back within one step. As a share of the step, that still costs something.
+        touch[:, [FRONT, REAR]] = self.sim.planted
         ok = (flat(n).abs() < 200).all(-1)  # False for NaN too. An exploded world is dropped, never learned from.
         f1 = r.next[f]
         margins = t.lost(n, touch, f1)

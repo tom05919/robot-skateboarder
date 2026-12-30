@@ -287,19 +287,29 @@ class TrainTests(unittest.TestCase):
     # Simulators.
     def test_contact_flags_match_the_scorer(self):
         """Tail strikes last milliseconds, so compare against the trace that the scorer reads at every physics step."""
-        q, v, target, _ = scenes(self.body)["tail strike"]
-        steps = 12
+        self.follow("tail strike", 12, "tail_ground")
+
+    def test_short_foot_skips_are_seen(self):
+        """A foot that leaves the deck and returns within one step still touches it, so only its share of the step tells."""
+        shares = self.follow("nose-high landing", 12, "front_foot")
+        self.assertTrue(((shares > 0) & (shares < 1)).any())
+
+    def follow(self, scene, steps, column):
+        q, v, target, _ = scenes(self.body)[scene]
         t = trial(Start(self.body, self.body.m, q, v), lambda d: target, 0., steps * SUBSTEPS / HZ)
         sim, one = NativeSim(self.body, 1), torch.ones(1, dtype=torch.bool)
         f = lambda x: torch.tensor(x, dtype=torch.float64)[None]
         sim.qpos, sim.qvel = sim.qpos.double(), sim.qvel.double()
         sim.write(one, f(q), f(v))
-        columns = ("front_foot", "rear_foot", "foot_ground", "body_ground", "tail_ground", "wheels", "deck_ground")
+        columns, shares = ("front_foot", "rear_foot", "foot_ground", "body_ground", "tail_ground", "wheels", "deck_ground"), []
         for k in range(steps):
             sim.step(f(target), f(target))
             rows = t[k * SUBSTEPS:(k + 1) * SUBSTEPS]
             self.assertEqual([bool(rows[c].any()) for c in columns], sim.flags[0].tolist(), f"step {k}")
-        self.assertTrue(t.tail_ground.any())
+            shares.append([rows[c].mean() for c in ("front_foot", "rear_foot")])
+            np.testing.assert_allclose(sim.planted[0], shares[-1], atol=1e-6, err_msg=f"step {k}")
+        self.assertTrue(t[column].any())
+        return np.array(shares)
 
     def test_warp_matches_native(self):
         names = ["roll", "tail strike", "nose-high landing"]
@@ -319,6 +329,7 @@ class TrainTests(unittest.TestCase):
             torch.testing.assert_close(a.bp, b.bp, atol=2e-3, rtol=0)
             torch.testing.assert_close(a.q, b.q, atol=5e-3, rtol=0)
             torch.testing.assert_close(sims[0].flags, sims[1].flags)
+            torch.testing.assert_close(sims[0].planted, sims[1].planted, atol=2 / SUBSTEPS, rtol=0)
             seen |= sims[1].flags.any(0)
         self.assertTrue(seen[[FRONT, REAR, TAIL, WHEEL]].all())
         self.assertFalse(sims[0].overflow.any())
