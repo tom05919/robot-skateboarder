@@ -8,8 +8,8 @@
 
 | Item | Current state |
 | --- | --- |
-| Snapshot | **M1 to M4 are done, and M5 is close** (2026-12-29). One policy lands both the ollie and the tre flip without ever seeing the board's state. On 60 practice starts each, `both_skips` iteration 16,482 landed 60 ollies and 54 tre flips. It has not had the 100 normal and 100 disturbed starts yet. |
-| Next task | Finish run 26, `stand_steady`, which has the new landing and lands 19 or 20 of 20 tre flips so far. Pick its best save on practice starts, extend the full test in `src/skate.py` to the tre flip, run it on both tricks, render the final video on an Adroit GPU, and add the tre flip to the demo. |
+| Snapshot | **M1 to M5 are done** (2026-12-30). One policy lands both tricks without ever seeing the board's state. In the [official test](TRAINING_LOG.md#official-test) `stand_steady` iteration 29,589 landed 100 of 100 ollies and 99 of 100 tre flips from normal starts, and 98 and 82 of 100 from disturbed ones. |
+| Next task | [M7](#m7--share-it), the website in `site/` and a video to post, both with the look of a skate magazine's photo sequence, which the owner chose. Also put the policy in the demo, render the crowd video (`jobs/crowd.slurm`), and compare run 27, `sturdy`, on fresh starts before switching to it. |
 | Latest evidence | [M1](#m1-results), [M2](#m2-results), [M3 reference](#m3-reference-results) and [M4](#m3-training-and-m4-results) results. Commands are in the README. The current policy and videos are in `runs/m4/final_calm/`, and the first, shaky one in `runs/m4/final/`. Git ignores both. [TRAINING_LOG.md](TRAINING_LOG.md) lists every training run, failed ones included. |
 | Compute | Training, scoring, filming and the full tests run on Adroit. [jobs/](jobs/README.md) has the scripts. The owner asked for this on 2026-12-29. No Prime Intellect credits spent. |
 | Open choices | Regular or goofy, real truck stiffness and board mass distribution, final speed range, and first usable expert clip. Start regular, left foot forward, for initial diagrams if unspecified. Record the actual stance of each clip. |

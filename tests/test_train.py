@@ -120,7 +120,8 @@ class TrainTests(unittest.TestCase):
     def test_no_shortcuts(self):
         self.assertEqual(self.body.m.neq, 0)
         for path in Path("src/train").glob("*.py"):
-            text = path.read_text()
+            # The one outside force allowed is a shove on the robot's chest. test_shoves checks that nothing else gets one.
+            text = "\n".join(x for x in path.read_text().split("\n") if not ("xfrc_applied" in x and ("[self.torso, :3]" in x or 'body("g1_torso_link").id, :3]' in x)))
             for word in ("Rider(", "steady(", "xfrc_applied", "qfrc_applied", "mj_applyFT"):
                 self.assertNotIn(word, text, path.name)
 
@@ -377,6 +378,10 @@ class TrainTests(unittest.TestCase):
                 s.step(still.expand(2, 29), still.expand(2, 29))
         a, b = (self.body.read(s.qpos, s.qvel) for s in sims)
         torch.testing.assert_close(a.v, b.v, atol=5e-3, rtol=0)
+        for forces in (sims[0].d.xfrc_applied.numpy(), np.array([d.xfrc_applied for d in sims[1].data])):
+            only = np.zeros_like(forces)
+            only[1, self.body.m.body("g1_torso_link").id, 1] = 40
+            np.testing.assert_array_equal(forces, only)  # Nothing on the board, and no twist.
         self.assertGreater(float(b.v[1, 1] - b.v[0, 1]), .03)
         env = Env(self.task, 12, native=True, seed=0, copies=2, varied=False, probes=4, shoves=10.)
         seen = torch.zeros(12, dtype=torch.bool)

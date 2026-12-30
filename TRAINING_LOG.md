@@ -41,7 +41,8 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 23 | `both_skips` | 21:40 | Adroit | up to 115 min | From the end of run 21, same settings. Training now feels short foot skips | Still running. After 41 minutes ollies scored 19 or 20 of 20 in all eight saves. Tre flips rose from 4 to between 12 and 18 of 20. On 60 fresh practice starts, iteration 16,482 landed 60 ollies and 54 tre flips. Run 21's best save landed 60 and 48 on the same starts |
 | 24 | `steady_skips` | 21:49 | Adroit | up to 115 min | From the end of run 22, same settings. Training now feels short foot skips | Still running. After 31 minutes ollies recovered from 11 to 20 of 20, but tre flips stayed at 2 to 7 of 20 |
 | 25 | `stand_up` | 22:58 | Adroit | about 86 min | From run 23 at about 76 minutes, with a new copied landing the owner approved: absorb, then stand up into the riding stance. Both feet are also asked to stay down once they land, and a board that nearly stops costs reward | Stopped early by the owner's decision. It learned to stand up within 6 minutes, and the hips settled at 1 degree of tilt instead of 8. But tre flips swung between 10 and 18 of 20 over its 16 scored saves, ending at 16 and 17. That is the same swinging as runs 21 and 23, which use the same large steps. Ollies stayed at 20 of 20 |
-| 26 | `stand_steady` | 23:36 | Adroit | up to 115 min | The new landing again, but from run 24 with its small steps, longer average and two thirds of the robots on the tre flip | Running. In its first seven saves it landed 19 or 20 of 20 tre flips and every ollie |
+| 26 | `stand_steady` | 23:36 | Adroit | 35,981 it, 115 min | The new landing again, but from run 24 with its small steps, longer average and two thirds of the robots on the tre flip | **First policy that passed the full test on both tricks**, iteration 29,589. From 41 minutes on, every scored save but one landed 20 of 20 on both tricks |
+| 27 | `sturdy` | 01:44 on 2026-12-30 | Adroit | up to 115 min | From the end of run 26. Random shoves on the chest, about one every 4 s, and a tre flip clip that waits 2.4 s first | Running |
 
 **Read the scores in rows 19 to 24 with care.** They use the old scorer, rule 1. An audit on 2026-12-29 found it too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
 
@@ -120,6 +121,17 @@ On 60 fresh practice starts per trick, with the scorer of rule 2. Disturbed mean
 | `stand_steady` 30,003, new landing | 60 | 60 | 59 | 56 |
 
 The full test adds a random wait of up to 4 s before the cue, and in the disturbed attempts one shove of 20 to 40 N for 0.1 s. On practice starts, `stand_steady` 30,840 landed 39 of 40 normal tre flips and 36 of 40 disturbed ones. It had only trained on holding that stance for about half a second.
+
+### Official test
+
+`stand_steady` 29,589 was chosen from five saves on practice starts 0 to 199, where it landed 96 of 100 normal and 82 of 100 disturbed tre flips. The official test used starts 400 to 599, which had no part in any choice. Every attempt waits up to 4 s for the cue, and every disturbed one also gets a shove.
+
+| Trick | Normal | Disturbed |
+| --- | --- | --- |
+| Ollie | 100 of 100 | 98 of 100 |
+| Tre flip | 99 of 100 | 82 of 100 |
+
+One normal tre flip that passed fell more than 2.5 s after landing. The disturbed misses follow the shoves, which training had never included, so run 27 practises them.
 
 ## Tre flip, before any training
 
@@ -586,3 +598,31 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | stand_steady tre flip | 31257 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_031257.mp4` |
 | stand_steady ollie | 31675 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_031675.mp4` |
 | stand_steady tre flip | 31675 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_031675.mp4` |
+| stand_steady ollie | 32089 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `stand_steady-ollie_032089.mp4` |
+| stand_steady tre flip | 32089 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_032089.mp4` |
+| stand_steady ollie | 32486 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_032486.mp4` |
+| stand_steady tre flip | 32486 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.02 | `stand_steady-tre-flip_032486.mp4` |
+| stand_steady ollie | 32882 | 2 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `stand_steady-ollie_032882.mp4` |
+| stand_steady tre flip | 32882 | 2 | 20/20 | 20/20 | 20/20 | 25.5 cm | 0.02 | `stand_steady-tre-flip_032882.mp4` |
+| stand_steady ollie | 33281 | 2 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `stand_steady-ollie_033281.mp4` |
+| stand_steady tre flip | 33281 | 2 | 20/20 | 20/20 | 20/20 | 25.2 cm | 0.02 | `stand_steady-tre-flip_033281.mp4` |
+| stand_steady ollie | 33678 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `stand_steady-ollie_033678.mp4` |
+| stand_steady tre flip | 33678 | 2 | 20/20 | 20/20 | 20/20 | 25.0 cm | 0.03 | `stand_steady-tre-flip_033678.mp4` |
+| stand_steady ollie | 34073 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `stand_steady-ollie_034073.mp4` |
+| stand_steady tre flip | 34073 | 2 | 20/20 | 20/20 | 20/20 | 25.0 cm | 0.03 | `stand_steady-tre-flip_034073.mp4` |
+| stand_steady ollie | 34469 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `stand_steady-ollie_034469.mp4` |
+| stand_steady tre flip | 34469 | 2 | 20/20 | 20/20 | 20/20 | 25.2 cm | 0.03 | `stand_steady-tre-flip_034469.mp4` |
+| stand_steady ollie | 34866 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `stand_steady-ollie_034866.mp4` |
+| stand_steady tre flip | 34866 | 2 | 20/20 | 20/20 | 20/20 | 25.3 cm | 0.03 | `stand_steady-tre-flip_034866.mp4` |
+| stand_steady ollie | 35263 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `stand_steady-ollie_035263.mp4` |
+| stand_steady tre flip | 35263 | 2 | 20/20 | 20/20 | 20/20 | 25.5 cm | 0.03 | `stand_steady-tre-flip_035263.mp4` |
+| stand_steady ollie | 35659 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `stand_steady-ollie_035659.mp4` |
+| stand_steady tre flip | 35659 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.03 | `stand_steady-tre-flip_035659.mp4` |
+| stand_steady ollie | 35981 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `stand_steady-ollie_035981.mp4` |
+| stand_steady tre flip | 35981 | 2 | 20/20 | 20/20 | 20/20 | 25.3 cm | 0.03 | `stand_steady-tre-flip_035981.mp4` |
+| sturdy ollie | 36222 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `sturdy-ollie_036222.mp4` |
+| sturdy tre flip | 36222 | 2 | 20/20 | 20/20 | 20/20 | 25.2 cm | 0.03 | `sturdy-tre-flip_036222.mp4` |
+| sturdy ollie | 36629 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `sturdy-ollie_036629.mp4` |
+| sturdy tre flip | 36629 | 2 | 20/20 | 20/20 | 20/20 | 25.3 cm | 0.03 | `sturdy-tre-flip_036629.mp4` |
+| sturdy ollie | 37038 | 2 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `sturdy-ollie_037038.mp4` |
+| sturdy tre flip | 37038 | 2 | 20/20 | 20/20 | 20/20 | 25.4 cm | 0.03 | `sturdy-tre-flip_037038.mp4` |
