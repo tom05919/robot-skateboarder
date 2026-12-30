@@ -28,6 +28,8 @@ The last command downloads the G1 model (about 20 MB) from mjlab into `assets/g1
 | --- | --- |
 | `.venv/bin/mjpython -m src.skate` | **The demo.** Space cues the ollie, R starts over, S is slow motion, P shoves the rider. Use `python` instead of `mjpython` on Linux. The screen must be awake |
 | `.venv/bin/python -m src.skate --score 100` | Scores 100 normal and 100 disturbed attempts in about a minute |
+| `.venv/bin/python -m src.stair_clips runs/m3/ref/cue.npz runs/m5/ref/tre_stand.npz --out runs/m6/ref` | Turns the two flatground target motions into the same tricks down 1, 2 and 3 stairs |
+| `.venv/bin/python -m unittest tests.test_stairs` | Checks the stairs, their contacts, the scorer's extra rules and the six target motions. Half of it needs the training environment |
 | `.venv/bin/python -m unittest tests.test_board tests.test_ride tests.test_reference tests.test_skate` | Runs 30 tests in about 13 seconds |
 | `.venv/bin/python -m src.reference` | Rebuilds the G1 ollie reference from the two skaters' motion |
 | `.venv/bin/python -m src.tre_reference` | Rebuilds the 50 Hz G1 tre flip body reference from `assets/human_tre.npz` |
@@ -50,6 +52,13 @@ python -m src.train --algo wm --ref cue.npz --smooth 2 --out runs/m4/new --max-m
 python -m src.train.evaluate runs/m4/new/policy.pt --attempts 40
 python -m src.train.audit runs/m4/new/policy.pt   # Does the reward punish what the scorer fails?
 python -m src.train.export runs/m4/new/policy.pt --out runs/m4/ollie_policy.npz
+```
+
+Both tricks on flat ground and down 1, 2 and 3 stairs, in one policy that starts from a trained one. [jobs/stairs.slurm](jobs/stairs.slurm) has the eight target motions and every setting:
+
+```bash
+sbatch jobs/stairs.slurm NAME --init runs/m6/mixed2.pt --wm-first 40 --critic-first 160 --pi-lr 1e-4 --keep 1 --vary .25 --shares 1,1,2,2,2,2,2,2 --num-envs 2048 --ema .998
+jobs/full_test_all.sh runs/m6/NAME/policy.pt 100 0   # Every trick and stair count, normal and disturbed.
 ```
 
 The final policy was trained in stages, from an easy ollie to the full one. Training the full one from nothing has not been tried. The [plan](IMPLEMENTATION_PLAN.md) has the results of each milestone and what is still uncertain. [src/clip](src/clip/README.md) explains how the skate clips became a reference.
