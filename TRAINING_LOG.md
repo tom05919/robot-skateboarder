@@ -55,9 +55,13 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 37 | `down_f` | 03:53 | Adroit, 2,048 robots | 2,960 it, 48 min | As run 36, with smaller steps, a longer average and random shoves | First to land 10 of 10 tre flips down three stairs, but its three-stair ollies swung between 2 and 10 of 10. Stopped |
 | 38 | `big_e` | 04:16 | Prime, H100 | 700 it, 24 min | The polish. From run 35, with small steps, a longer average, a shove about every 4 s, most of the practice on tre flips, and a stronger pull toward `sturdy` on flat ground | Ollies 10 of 10 everywhere in every save. Tre flips 9 to 10 of 10 on flat and one stair, 6 to 10 on two, 4 to 7 on three. Continued as run 40 |
 | 39 | `down_g` | 04:18 | Adroit, 2,048 robots | 1,200 it, 23 min | The same polish, from run 37 | The same picture. In the full test it landed 199 of 200 ollies and 50 of 50 flat tre flips, but stair tre flips fell short after a wait: their target motion had only 0.26 s of waiting in it. Continued as runs 41 and 42 |
-| 40 | `big_f` | 04:40 | Prime, H100 | up to 150 min | From run 38. The stair motions now wait up to 2 s before the cue, and the policy is held to `sturdy`'s stance while it waits | See [Stairs](#stairs) |
+| 40 | `big_f` | 04:40 | Prime, H100 | 715 it, 26 min | From run 38. The stair motions now wait up to 2 s before the cue, and the policy is held to `sturdy`'s stance while it waits | Full test on practice starts at iteration 455: 200 of 200 ollies, 50 of 50 flat tre flips, and 47, 49 and 33 of 50 tre flips down 1, 2 and 3 stairs. Continued as run 43 |
 | 41 | `down_h` | 04:42 | Adroit, 2,048 robots | up to 115 min | The same, from run 39 | See [Stairs](#stairs) |
-| 42 | `down_i` | 04:42 | Adroit, 2,048 robots | up to 115 min | As run 41, with half the step size and a longer average | See [Stairs](#stairs) |
+| 42 | `down_i` | 04:42 | Adroit, 2,048 robots | about 1,250 it, 24 min | As run 41, with half the step size and a longer average | Slower than run 41 at the same age and no steadier. Stopped |
+| 43 | `big_g` | 05:06 | Prime, H100 | 553 it, 20 min | From run 40, with 2.5 times larger steps and 8 of every 22 robots on the three-stair tre flip | **Larger steps made it worse.** Tre flips went from 10, 9, 10 and 7 of 10 to 10, 8, 6 and 6. Stopped |
+| 44 | `down_j` | 05:06 | Adroit, 2,048 robots | about 1,050 it, 20 min | The same idea, from run 41, with twice the step size | The same: 10, 9, 8 and 5 of 10. Stopped |
+| 45 | `big_h` | 05:26 | Prime, H100 | up to 150 min | From run 40 again, back to small steps. Two policy updates per round instead of one, three for the world model instead of five, at half its step size, and fewer random leg changes | See [Stairs](#stairs) |
+| 46 | `down_k` | 05:27 | Adroit, 2,048 robots | up to 115 min | The same from run 41, with half the policy's step size | See [Stairs](#stairs) |
 
 **Read the scores in rows 19 to 24 with care.** They use the old scorer, rule 1. An audit on 2026-12-29 found it too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
 
@@ -188,7 +192,9 @@ Runs from 35 on roll in at 2.3, 2.8 and 3.5 m/s and pop 6 cm before the edge.
 
 **Waiting matters too.** The full test waits up to 4 s before the cue. `big_d` 467 landed 30 of 31 flat tre flips after waiting less than 1 s, and 23 of 33 after 3 s or more, because the robot drifts out of the stance that the trick starts from.
 
-**Reward audit.** On ollies down stairs, touching a step is paid less than a clean landing 90 to 98% of the time, and a fall 98 to 100%. For tre flips a fall is always paid less, 121 of 121. The audit flagged two blind spots, but only between landings that differ by a few milliseconds of foot contact, far below the 50 ms that the scorer forgives.
+**Quick scores flatter the big tre flips.** The scores of 10 or 20 in the table of saved policies always use the same first starts, and those are easy ones. `down_h` 3,250 landed 10 of 10 tre flips down two stairs there, but 78 of 100 from fresh starts, which agrees with 75 of 100 in the full test. Policies are therefore chosen only on the full test. After the waiting practice, success no longer depends on how long it waits. The misses share no single cause either: 57% land when it rolls in slowest, 73 to 93% otherwise, and other differences in the start matter less.
+
+**Reward audit.** On ollies down stairs, touching a step is paid less than a clean landing 90 to 98% of the time, and a fall 98 to 100%. For tre flips every one of 116 falls was paid less than every clean landing. The audit flagged two blind spots, but only between landings that differ by a few milliseconds of foot contact, far below the 50 ms that the scorer forgives.
 
 ## Tre flip, before any training
 
@@ -981,3 +987,182 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | down_g tre flip down 1 | 1132 | 2 | 10/10 | 10/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
 | down_g tre flip down 2 | 1132 | 2 | 9/10 | 9/10 | 10/10 | 25.1 cm | 0.02 | not filmed |
 | down_g tre flip down 3 | 1132 | 2 | 5/10 | 6/10 | 10/10 | 25.0 cm | 0.04 | not filmed |
+| down_f ollie | 2922 | 2 | 10/10 | 10/10 | 10/10 | 14.0 cm | 0.02 | not filmed |
+| down_f tre flip | 2922 | 2 | 10/10 | 10/10 | 10/10 | 24.8 cm | 0.04 | not filmed |
+| down_f ollie down 1 | 2922 | 2 | 10/10 | 10/10 | 10/10 | 15.3 cm | 0.01 | not filmed |
+| down_f ollie down 2 | 2922 | 2 | 10/10 | 10/10 | 10/10 | 15.3 cm | 0.02 | not filmed |
+| down_h ollie | 214 | 2 | 10/10 | 10/10 | 10/10 | 14.8 cm | 0.02 | not filmed |
+| down_h tre flip | 214 | 2 | 10/10 | 10/10 | 10/10 | 24.5 cm | 0.04 | not filmed |
+| down_h ollie down 1 | 214 | 2 | 10/10 | 10/10 | 10/10 | 15.1 cm | 0.02 | not filmed |
+| down_h ollie down 2 | 214 | 2 | 10/10 | 10/10 | 10/10 | 15.3 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 214 | 2 | 9/10 | 9/10 | 10/10 | 15.5 cm | 0.02 | not filmed |
+| down_h tre flip down 1 | 214 | 2 | 9/10 | 10/10 | 10/10 | 24.5 cm | 0.03 | not filmed |
+| down_h tre flip down 2 | 214 | 2 | 8/10 | 10/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_h tre flip down 3 | 214 | 2 | 8/10 | 8/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_i ollie | 193 | 2 | 10/10 | 10/10 | 10/10 | 13.6 cm | 0.01 | not filmed |
+| down_i tre flip | 193 | 2 | 10/10 | 10/10 | 10/10 | 24.6 cm | 0.04 | not filmed |
+| down_i ollie down 1 | 193 | 2 | 10/10 | 10/10 | 10/10 | 14.7 cm | 0.01 | not filmed |
+| down_i ollie down 2 | 193 | 2 | 10/10 | 10/10 | 10/10 | 15.1 cm | 0.01 | not filmed |
+| down_i ollie down 3 | 193 | 2 | 10/10 | 10/10 | 10/10 | 15.2 cm | 0.01 | not filmed |
+| down_i tre flip down 1 | 193 | 2 | 9/10 | 9/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_i tre flip down 2 | 193 | 2 | 9/10 | 9/10 | 10/10 | 24.7 cm | 0.04 | not filmed |
+| down_i tre flip down 3 | 193 | 2 | 6/10 | 6/10 | 10/10 | 24.8 cm | 0.03 | not filmed |
+| down_h ollie | 552 | 2 | 10/10 | 10/10 | 10/10 | 14.7 cm | 0.01 | not filmed |
+| down_h tre flip | 552 | 2 | 9/10 | 10/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 552 | 2 | 10/10 | 10/10 | 10/10 | 15.6 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 552 | 2 | 10/10 | 10/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 552 | 2 | 9/10 | 9/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 552 | 2 | 10/10 | 10/10 | 10/10 | 25.0 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 552 | 2 | 7/10 | 7/10 | 10/10 | 25.0 cm | 0.03 | not filmed |
+| down_h tre flip down 3 | 552 | 2 | 9/10 | 9/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_i ollie | 505 | 2 | 10/10 | 10/10 | 10/10 | 14.6 cm | 0.01 | not filmed |
+| down_i tre flip | 505 | 2 | 10/10 | 10/10 | 10/10 | 24.7 cm | 0.03 | not filmed |
+| down_i ollie down 1 | 505 | 2 | 10/10 | 10/10 | 10/10 | 15.4 cm | 0.01 | not filmed |
+| down_i ollie down 2 | 505 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_i ollie down 3 | 505 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_i tre flip down 1 | 505 | 2 | 8/10 | 9/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_i tre flip down 2 | 505 | 2 | 10/10 | 10/10 | 10/10 | 25.0 cm | 0.04 | not filmed |
+| down_i tre flip down 3 | 505 | 2 | 5/10 | 5/10 | 10/10 | 25.2 cm | 0.03 | not filmed |
+| down_h ollie | 888 | 2 | 10/10 | 10/10 | 10/10 | 14.9 cm | 0.01 | not filmed |
+| down_h tre flip | 888 | 2 | 10/10 | 10/10 | 10/10 | 25.0 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 888 | 2 | 10/10 | 10/10 | 10/10 | 15.4 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 888 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 888 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 888 | 2 | 9/10 | 10/10 | 10/10 | 25.1 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 888 | 2 | 9/10 | 10/10 | 10/10 | 25.3 cm | 0.03 | not filmed |
+| down_h tre flip down 3 | 888 | 2 | 6/10 | 6/10 | 10/10 | 25.4 cm | 0.04 | not filmed |
+| down_i ollie | 818 | 2 | 10/10 | 10/10 | 10/10 | 14.7 cm | 0.01 | not filmed |
+| down_i tre flip | 818 | 2 | 10/10 | 10/10 | 10/10 | 24.3 cm | 0.04 | not filmed |
+| down_i ollie down 1 | 818 | 2 | 10/10 | 10/10 | 10/10 | 15.4 cm | 0.01 | not filmed |
+| down_i ollie down 2 | 818 | 2 | 10/10 | 10/10 | 10/10 | 15.8 cm | 0.01 | not filmed |
+| down_i ollie down 3 | 818 | 2 | 9/10 | 9/10 | 10/10 | 15.8 cm | 0.02 | not filmed |
+| down_i tre flip down 1 | 818 | 2 | 9/10 | 10/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_i tre flip down 2 | 818 | 2 | 7/10 | 8/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_i tre flip down 3 | 818 | 2 | 6/10 | 6/10 | 10/10 | 24.6 cm | 0.06 | not filmed |
+| down_h ollie | 1223 | 2 | 10/10 | 10/10 | 10/10 | 15.0 cm | 0.01 | not filmed |
+| down_h tre flip | 1223 | 2 | 8/10 | 8/10 | 10/10 | 24.8 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 1223 | 2 | 10/10 | 10/10 | 10/10 | 15.6 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 1223 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 1223 | 2 | 10/10 | 10/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 1223 | 2 | 10/10 | 10/10 | 10/10 | 25.1 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 1223 | 2 | 7/10 | 8/10 | 10/10 | 25.2 cm | 0.03 | not filmed |
+| down_i ollie | 1131 | 2 | 10/10 | 10/10 | 10/10 | 14.8 cm | 0.01 | not filmed |
+| down_i tre flip | 1131 | 2 | 10/10 | 10/10 | 10/10 | 24.4 cm | 0.05 | not filmed |
+| down_i ollie down 1 | 1131 | 2 | 10/10 | 10/10 | 10/10 | 15.5 cm | 0.01 | not filmed |
+| down_i ollie down 2 | 1131 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_i ollie down 3 | 1131 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_i tre flip down 1 | 1131 | 2 | 10/10 | 10/10 | 10/10 | 24.8 cm | 0.03 | not filmed |
+| down_i tre flip down 2 | 1131 | 2 | 5/10 | 6/10 | 10/10 | 24.7 cm | 0.03 | not filmed |
+| down_i tre flip down 3 | 1131 | 2 | 7/10 | 7/10 | 10/10 | 24.5 cm | 0.05 | not filmed |
+| down_h tre flip down 3 | 1223 | 2 | 7/10 | 7/10 | 10/10 | 24.9 cm | 0.03 | not filmed |
+| down_h ollie | 1561 | 2 | 10/10 | 10/10 | 10/10 | 15.0 cm | 0.01 | not filmed |
+| down_h tre flip | 1561 | 2 | 10/10 | 10/10 | 10/10 | 24.8 cm | 0.02 | not filmed |
+| down_h ollie down 1 | 1561 | 2 | 10/10 | 10/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 1561 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 1561 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 1561 | 2 | 10/10 | 10/10 | 10/10 | 25.0 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 1561 | 2 | 7/10 | 9/10 | 10/10 | 25.1 cm | 0.02 | not filmed |
+| down_h tre flip down 3 | 1561 | 2 | 10/10 | 10/10 | 10/10 | 25.0 cm | 0.02 | not filmed |
+| down_h ollie | 1899 | 2 | 10/10 | 10/10 | 10/10 | 15.5 cm | 0.01 | not filmed |
+| down_h tre flip | 1899 | 2 | 10/10 | 10/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 1899 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 1899 | 2 | 10/10 | 10/10 | 10/10 | 16.2 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 1899 | 2 | 10/10 | 10/10 | 10/10 | 16.1 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 1899 | 2 | 10/10 | 10/10 | 10/10 | 25.1 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 1899 | 2 | 8/10 | 9/10 | 10/10 | 24.9 cm | 0.03 | not filmed |
+| down_h tre flip down 3 | 1899 | 2 | 8/10 | 8/10 | 10/10 | 25.0 cm | 0.03 | not filmed |
+| down_j ollie | 182 | 2 | 10/10 | 10/10 | 10/10 | 14.6 cm | 0.01 | not filmed |
+| down_j tre flip | 182 | 2 | 9/10 | 9/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_j ollie down 1 | 182 | 2 | 10/10 | 10/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_j ollie down 2 | 182 | 2 | 9/10 | 9/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_j ollie down 3 | 182 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_j tre flip down 1 | 182 | 2 | 8/10 | 10/10 | 10/10 | 24.8 cm | 0.02 | not filmed |
+| down_j tre flip down 2 | 182 | 2 | 9/10 | 10/10 | 10/10 | 24.6 cm | 0.04 | not filmed |
+| down_j tre flip down 3 | 182 | 2 | 7/10 | 8/10 | 10/10 | 24.0 cm | 0.03 | not filmed |
+| down_h ollie | 2237 | 2 | 10/10 | 10/10 | 10/10 | 15.2 cm | 0.01 | not filmed |
+| down_h tre flip | 2237 | 2 | 10/10 | 10/10 | 10/10 | 24.4 cm | 0.02 | not filmed |
+| down_j ollie | 498 | 2 | 10/10 | 10/10 | 10/10 | 15.2 cm | 0.01 | not filmed |
+| down_j tre flip | 498 | 2 | 10/10 | 10/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_j ollie down 1 | 498 | 2 | 10/10 | 10/10 | 10/10 | 15.7 cm | 0.01 | not filmed |
+| down_j ollie down 2 | 498 | 2 | 10/10 | 10/10 | 10/10 | 15.9 cm | 0.01 | not filmed |
+| down_j ollie down 3 | 498 | 2 | 8/10 | 9/10 | 10/10 | 16.0 cm | 0.01 | not filmed |
+| down_h ollie down 1 | 2237 | 2 | 10/10 | 10/10 | 10/10 | 16.0 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 2237 | 2 | 10/10 | 10/10 | 10/10 | 16.2 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 2237 | 2 | 10/10 | 10/10 | 10/10 | 16.4 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 2237 | 2 | 10/10 | 10/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 2237 | 2 | 8/10 | 8/10 | 10/10 | 24.7 cm | 0.04 | not filmed |
+| down_h tre flip down 3 | 2237 | 2 | 8/10 | 8/10 | 10/10 | 24.8 cm | 0.03 | not filmed |
+| down_j tre flip down 1 | 498 | 2 | 8/10 | 9/10 | 10/10 | 24.5 cm | 0.02 | not filmed |
+| down_j tre flip down 2 | 498 | 2 | 7/10 | 7/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_j tre flip down 3 | 498 | 2 | 6/10 | 7/10 | 10/10 | 24.5 cm | 0.03 | not filmed |
+| down_j ollie | 818 | 2 | 10/10 | 10/10 | 10/10 | 15.0 cm | 0.01 | not filmed |
+| down_j tre flip | 818 | 2 | 10/10 | 10/10 | 10/10 | 24.5 cm | 0.03 | not filmed |
+| down_j ollie down 1 | 818 | 2 | 10/10 | 10/10 | 10/10 | 15.5 cm | 0.01 | not filmed |
+| down_h ollie | 2573 | 2 | 10/10 | 10/10 | 10/10 | 15.4 cm | 0.01 | not filmed |
+| down_h tre flip | 2573 | 2 | 9/10 | 9/10 | 10/10 | 24.6 cm | 0.04 | not filmed |
+| down_h ollie down 1 | 2573 | 2 | 10/10 | 10/10 | 10/10 | 16.2 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 2573 | 2 | 10/10 | 10/10 | 10/10 | 16.4 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 2573 | 2 | 10/10 | 10/10 | 10/10 | 16.6 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 2573 | 2 | 9/10 | 10/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 2573 | 2 | 8/10 | 8/10 | 10/10 | 24.9 cm | 0.03 | not filmed |
+| down_h tre flip down 3 | 2573 | 2 | 8/10 | 8/10 | 10/10 | 24.8 cm | 0.02 | not filmed |
+| down_j ollie down 2 | 818 | 2 | 10/10 | 10/10 | 10/10 | 15.8 cm | 0.01 | not filmed |
+| down_j ollie down 3 | 818 | 2 | 9/10 | 10/10 | 10/10 | 16.0 cm | 0.01 | not filmed |
+| down_j tre flip down 1 | 818 | 2 | 9/10 | 10/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_j tre flip down 2 | 818 | 2 | 8/10 | 10/10 | 10/10 | 25.0 cm | 0.03 | not filmed |
+| down_j tre flip down 3 | 818 | 2 | 5/10 | 7/10 | 10/10 | 24.9 cm | 0.03 | not filmed |
+| down_h ollie | 2912 | 2 | 10/10 | 10/10 | 10/10 | 15.1 cm | 0.01 | not filmed |
+| down_h tre flip | 2912 | 2 | 10/10 | 10/10 | 10/10 | 24.2 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 2912 | 2 | 10/10 | 10/10 | 10/10 | 16.0 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 2912 | 2 | 10/10 | 10/10 | 10/10 | 16.4 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 2912 | 2 | 10/10 | 10/10 | 10/10 | 16.5 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 2912 | 2 | 10/10 | 10/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 2912 | 2 | 8/10 | 8/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_h tre flip down 3 | 2912 | 2 | 7/10 | 7/10 | 10/10 | 24.5 cm | 0.02 | not filmed |
+| down_h ollie | 3250 | 2 | 10/10 | 10/10 | 10/10 | 15.0 cm | 0.01 | not filmed |
+| down_h tre flip | 3250 | 2 | 10/10 | 10/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 3250 | 2 | 10/10 | 10/10 | 10/10 | 16.0 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 3250 | 2 | 10/10 | 10/10 | 10/10 | 16.1 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 3250 | 2 | 10/10 | 10/10 | 10/10 | 16.3 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 3250 | 2 | 10/10 | 10/10 | 10/10 | 24.8 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 3250 | 2 | 10/10 | 10/10 | 10/10 | 24.8 cm | 0.03 | not filmed |
+| down_h tre flip down 3 | 3250 | 2 | 9/10 | 10/10 | 10/10 | 24.6 cm | 0.02 | not filmed |
+| down_k ollie | 153 | 2 | 20/20 | 20/20 | 20/20 | 14.9 cm | 0.01 | not filmed |
+| down_k tre flip | 153 | 2 | 20/20 | 20/20 | 20/20 | 23.7 cm | 0.04 | not filmed |
+| down_k ollie down 1 | 153 | 2 | 20/20 | 20/20 | 20/20 | 15.8 cm | 0.01 | not filmed |
+| down_k ollie down 2 | 153 | 2 | 19/20 | 19/20 | 20/20 | 16.2 cm | 0.02 | not filmed |
+| down_k ollie down 3 | 153 | 2 | 20/20 | 20/20 | 20/20 | 16.3 cm | 0.02 | not filmed |
+| down_k tre flip down 1 | 153 | 2 | 19/20 | 20/20 | 20/20 | 24.0 cm | 0.02 | not filmed |
+| down_k tre flip down 2 | 153 | 2 | 19/20 | 20/20 | 20/20 | 24.0 cm | 0.03 | not filmed |
+| down_k tre flip down 3 | 153 | 2 | 18/20 | 19/20 | 20/20 | 24.1 cm | 0.02 | not filmed |
+| down_h ollie | 3586 | 2 | 10/10 | 10/10 | 10/10 | 15.0 cm | 0.01 | not filmed |
+| down_h tre flip | 3586 | 2 | 9/10 | 9/10 | 10/10 | 24.2 cm | 0.03 | not filmed |
+| down_h ollie down 1 | 3586 | 2 | 10/10 | 10/10 | 10/10 | 16.1 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 3586 | 2 | 10/10 | 10/10 | 10/10 | 16.5 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 3586 | 2 | 10/10 | 10/10 | 10/10 | 16.4 cm | 0.01 | not filmed |
+| down_h tre flip down 1 | 3586 | 2 | 10/10 | 10/10 | 10/10 | 24.7 cm | 0.02 | not filmed |
+| down_h tre flip down 2 | 3586 | 2 | 10/10 | 10/10 | 10/10 | 24.9 cm | 0.02 | not filmed |
+| down_h tre flip down 3 | 3586 | 2 | 7/10 | 8/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_k ollie | 404 | 2 | 20/20 | 20/20 | 20/20 | 15.1 cm | 0.01 | not filmed |
+| down_k tre flip | 404 | 2 | 20/20 | 20/20 | 20/20 | 24.3 cm | 0.03 | not filmed |
+| down_k ollie down 1 | 404 | 2 | 20/20 | 20/20 | 20/20 | 15.7 cm | 0.01 | not filmed |
+| down_k ollie down 2 | 404 | 2 | 20/20 | 20/20 | 20/20 | 16.0 cm | 0.01 | not filmed |
+| down_k ollie down 3 | 404 | 2 | 19/20 | 19/20 | 20/20 | 16.1 cm | 0.01 | not filmed |
+| down_k tre flip down 1 | 404 | 2 | 18/20 | 19/20 | 20/20 | 24.8 cm | 0.03 | not filmed |
+| down_k tre flip down 2 | 404 | 2 | 19/20 | 20/20 | 20/20 | 24.7 cm | 0.03 | not filmed |
+| down_k tre flip down 3 | 404 | 2 | 15/20 | 16/20 | 20/20 | 24.6 cm | 0.04 | not filmed |
+| down_h ollie | 3924 | 2 | 10/10 | 10/10 | 10/10 | 15.1 cm | 0.01 | not filmed |
+| down_h tre flip | 3924 | 2 | 10/10 | 10/10 | 10/10 | 24.3 cm | 0.02 | not filmed |
+| down_h ollie down 1 | 3924 | 2 | 10/10 | 10/10 | 10/10 | 16.1 cm | 0.01 | not filmed |
+| down_h ollie down 2 | 3924 | 2 | 10/10 | 10/10 | 10/10 | 16.4 cm | 0.01 | not filmed |
+| down_h ollie down 3 | 3924 | 2 | 10/10 | 10/10 | 10/10 | 16.6 cm | 0.02 | not filmed |
+| down_h tre flip down 1 | 3924 | 2 | 10/10 | 10/10 | 10/10 | 24.5 cm | 0.03 | not filmed |
+| down_h tre flip down 2 | 3924 | 2 | 8/10 | 9/10 | 10/10 | 24.5 cm | 0.03 | not filmed |
+| down_h tre flip down 3 | 3924 | 2 | 7/10 | 9/10 | 10/10 | 24.6 cm | 0.03 | not filmed |
+| down_k ollie | 655 | 2 | 20/20 | 20/20 | 20/20 | 15.3 cm | 0.01 | not filmed |
+| down_k tre flip | 655 | 2 | 20/20 | 20/20 | 20/20 | 24.2 cm | 0.03 | not filmed |
+| down_k ollie down 1 | 655 | 2 | 20/20 | 20/20 | 20/20 | 16.1 cm | 0.01 | not filmed |
+| down_k ollie down 2 | 655 | 2 | 20/20 | 20/20 | 20/20 | 16.4 cm | 0.01 | not filmed |
+| down_k ollie down 3 | 655 | 2 | 19/20 | 19/20 | 20/20 | 16.5 cm | 0.01 | not filmed |
+| down_k tre flip down 1 | 655 | 2 | 20/20 | 20/20 | 20/20 | 24.7 cm | 0.04 | not filmed |
+| down_k tre flip down 2 | 655 | 2 | 18/20 | 19/20 | 20/20 | 24.6 cm | 0.04 | not filmed |
