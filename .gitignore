@@ -5,3 +5,4 @@ assets/g1/
 .DS_Store
 site/node_modules/
 site/dist/
+site/.cache/

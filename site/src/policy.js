@@ -46,6 +46,14 @@ export class Policy {
     this.before = Float64Array.from(this.row("act", 0));
   }
 
+  // Go back to waiting without forgetting what the sensors have just said, so tricks can follow each other.
+  ready(trick = this.trick) {
+    this.trick = trick;
+    this.facts = this.file.tricks[trick];
+    this.frame = this.facts.wait;
+    this.cued = false;
+  }
+
   row(name, i) {
     const x = this.file.arrays[`${this.trick}.${name}`], n = x.shape[1];
     return x.subarray(i * n, (i + 1) * n);
