@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>A robot learned to tre flip</title>
-<meta name="description" content="A simulated humanoid that lands tre flips and ollies with one policy. Skate it yourself, with the real physics running in your browser.">
+<meta name="description" content="A simulated humanoid that lands tre flips and ollies, on flat ground and down stairs, with one policy. Skate it yourself, with the real physics running in your browser.">
 <link rel="stylesheet" href="/src/style.css">
 </head>
 <body>
 <nav class="menu" aria-label="Sections">
   <a class="menu-home" href="#top">Tre flip</a>
   <div class="menu-links">
-    <a href="#skate">Skate it</a><a href="#practice">Practice</a><a href="#judge">Judge</a><a href="#predictions">Predictions</a><a href="#results">Results</a><a href="#about">About</a>
+    <a href="#skate">Skate it</a><a href="#stairs">Stairs</a><a href="#practice">Practice</a><a href="#judge">Judge</a><a href="#predictions">Predictions</a><a href="#results">Results</a><a href="#about">About</a>
   </div>
 </nav>
 
@@ -35,12 +35,21 @@
   <svg class="arrow" id="arrow" aria-hidden="true"><line/><circle r="7"/></svg>
   <div class="controls">
     <div class="go"><button class="button" id="do-tre" disabled>Tre flip</button><button class="button" id="do-ollie" disabled>Ollie</button></div>
+    <fieldset class="speeds"><legend>Stairs</legend>
+      <label><input type="radio" name="stairs" value="0" checked>None</label><label><input type="radio" name="stairs" value="1">1</label><label><input type="radio" name="stairs" value="2">2</label><label><input type="radio" name="stairs" value="3">3</label>
+    </fieldset>
     <fieldset class="speeds"><legend>Speed</legend>
       <label><input type="radio" name="speed" value="0.25">¼</label><label><input type="radio" name="speed" value="0.5">½</label><label><input type="radio" name="speed" value="1" checked>1</label>
     </fieldset>
     <label class="switch"><input type="checkbox" id="feel"> Hide the board</label>
     <p class="tally" id="tally"></p>
   </div>
+</section>
+
+<section class="down" id="stairs">
+  <h2>Then we gave it stairs</h2>
+  <p class="lead">Same policy, real stair sizes. It knows how big a drop to plan for, but it can't see the edge or feel how fast it's rolling. We call the pop.</p>
+  <canvas id="down" role="img" aria-label="A photo sequence of the robot doing a tre flip down three stairs"></canvas>
 </section>
 
 <section class="practice" id="practice">
@@ -71,20 +80,20 @@
   <p class="lead">A second network learned to predict the skating, and the policy practised inside those predictions. Blue is what it expected, looking ahead from just before the pop.</p>
   <canvas id="dream" role="img" aria-label="Predicted robots drawn over the simulated ones through a tre flip"></canvas>
   <dl class="amounts">
-    <div style="--share:1.6%"><dt>In the simulator</dt><dd>8.5 days</dd></div>
-    <div style="--share:100%"><dt>In its predictions</dt><dd>1.4 years</dd></div>
+    <div style="--share:1.8%"><dt>In the simulator</dt><dd>17 days</dd></div>
+    <div style="--share:100%"><dt>In its predictions</dt><dd>2.6 years</dd></div>
   </dl>
 </section>
 
 <section class="test" id="results">
   <h2>The final test</h2>
-  <p class="lead">400 attempts from starts it had never been scored on. Disturbed means noisy sensors, changed physics and a shove.</p>
+  <p class="lead">1,600 attempts, 100 for each number, from starts it had never been scored on. Disturbed means noisy sensors, changed physics and a shove.</p>
   <div id="boards"></div>
 </section>
 
 <section class="crowd">
   <video id="crowd" muted loop playsinline preload="none" poster="./media/crowd.jpg" aria-label="784 robots doing ollies and tre flips together"></video>
-  <div class="crowd-words"><h2>784 robots, one policy</h2><p>401 of 401 ollies and 382 of 383 tre flips landed.</p></div>
+  <div class="crowd-words"><h2>784 robots, one policy</h2><p>Filmed on flat ground, before it learned stairs. 401 of 401 ollies and 382 of 383 tre flips landed.</p></div>
 </section>
 </main>
 

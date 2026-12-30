@@ -1,11 +1,21 @@
 // The trained policy, in plain JavaScript. It reads the robot's own sensors and nothing about the board.
 // This mirrors src/skate.py, which runs the official tests.
 
+// Half-precision numbers, which not every browser can read by itself.
+function halves(buffer, at, size) {
+  const bits = new Uint16Array(buffer, at, size), out = new Float32Array(size);
+  for (let i = 0; i < size; i++) {
+    const h = bits[i], e = (h >> 10) & 31, m = h & 1023;
+    out[i] = (h & 32768 ? -1 : 1) * (e ? 2 ** (e - 15) * (1 + m / 1024) : (2 ** -14 * m) / 1024);
+  }
+  return out;
+}
+
 export function unpack(facts, buffer) {
   const arrays = {};
   for (const [name, a] of Object.entries(facts.arrays)) {
     const size = a.shape.reduce((x, y) => x * y, 1);
-    arrays[name] = Object.assign(new Float32Array(buffer, a.at, size), { shape: a.shape });
+    arrays[name] = Object.assign(a.type === "f2" ? halves(buffer, a.at, size) : new Float32Array(buffer, a.at, size), { shape: a.shape });
   }
   return { ...facts, arrays };
 }

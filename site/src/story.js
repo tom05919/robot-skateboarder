@@ -1,6 +1,8 @@
 // The pictures between the opening and the footer. Each is drawn from recorded attempts when it scrolls into view.
 import { clip } from "./clips.js";
+import * as THREE from "three";
 import { Picture, Riders } from "./stage.js";
+import { flight } from "./stairs.js";
 
 function whenSeen(element, draw) {
   let seen = false;
@@ -23,7 +25,7 @@ const TRIES = [
   ["at2492", "14 hours", "Nearly all the way round"],
   ["at4154", "1 day", "Lands it, then falls"],
   ["at8695", "2 days", "Rides away, leaning back"],
-  ["tre", "8.5 days", "The policy on this page"],
+  ["tre", "17 days", "The policy on this page"],
 ];
 
 const MOMENTS = [[0.4, "Ride"], [1.38, "Crouch"], [1.7, "Pop"], [1.78, ""], [1.88, "Flip"], [1.98, ""], [2.1, "Catch"], [2.4, "Land"], [3.2, "Ride away"]];
@@ -81,6 +83,25 @@ export function contact() {
     ${(small ? [50, 100, 150] : [0, 50, 100, 150, 200]).map((t, i, all) => `<text x="${x(t)}" y="218" text-anchor="middle">${t}${i === all.length - 1 ? " ms" : ""}</text>`).join("")}</svg>`;
 }
 
+// One attempt down the stairs, photographed at even steps in time. Nothing is moved: the distance between two robots is how far it rolled.
+export function stairs() {
+  const canvas = document.querySelector("#down");
+  let picture;
+  whenSeen(canvas, () => {
+    const c = clip("stairs"), pop = c.pop, narrow = innerWidth < 740, shots = [-0.62, -0.3, -0.03, 0.12, 0.25, 0.38, 0.52, 0.8, 1.12].slice(...(narrow ? [1, 8] : [0])).map((t) => pop + t);
+    if (picture?.shots !== shots.length) {
+      picture = new Picture(canvas, { shadow: 6, plain: true });
+      picture.shots = shots.length;
+      const riders = new Riders(picture.scene, shots.length);
+      picture.scene.add(flight(c.stairs, new THREE.MeshStandardMaterial({ color: 0xc9cdc8, roughness: 0.95 }), 14, 0.75));
+      shots.forEach((t, i) => riders.place(i, c.pose(t), [-c.edge, 0]));
+    }
+    const wide = canvas.clientWidth / canvas.clientHeight, across = narrow ? 5 : 8.4;
+    picture.look([0.45, 0], { distance: 12, height: 2.1, angle: -89, fov: (2 * Math.atan(across / wide / 2 / 12) * 180) / Math.PI, aim: 0.92 });
+    picture.draw();
+  });
+}
+
 export function dream() {
   const canvas = document.querySelector("#dream");
   let picture;
@@ -101,12 +122,14 @@ export function dream() {
   });
 }
 
-const SCORES = [["Tre flip", "", 99], ["Tre flip", ", disturbed", 82], ["Ollie", "", 100], ["Ollie", ", disturbed", 98]];
+// Landed out of 100, first undisturbed and then disturbed, on flat ground and down one, two and three stairs.
+const SCORES = { "Tre flip": [[98, 87], [92, 73], [98, 86], [94, 82]], Ollie: [[100, 97], [100, 99], [99, 93], [97, 90]] };
+const WHERE = ["Flat ground", "1 stair", "2 stairs", "3 stairs"];
 
 export function boards() {
-  const deck = (x, y, up) => `<g transform="translate(${x} ${y}) scale(1 ${up ? 1 : -1})"><path d="M-8.4-4.2q1.6 2.6 3.6 2.6h9.6q2 0 3.6-2.6" fill="none" stroke="${up ? "var(--board)" : "var(--ink)"}" stroke-width="2.3" stroke-linecap="round"/><circle cx="-4.2" cy="2" r="1.7" fill="${up ? "var(--paper)" : "var(--ink)"}"/><circle cx="4.2" cy="2" r="1.7" fill="${up ? "var(--paper)" : "var(--ink)"}"/></g>`;
-  document.querySelector("#boards").innerHTML = SCORES.map(([trick, how, won]) => {
-    const across = 20, down = 100 / across;
-    return `<div class="score"><p><span class="count">${won} of 100</span>${trick}${how}</p><svg viewBox="0 0 ${across * 23} ${down * 21}" role="img" aria-label="${won} landed, ${100 - won} missed">${Array.from({ length: 100 }, (_, i) => deck(11.5 + (i % across) * 23, 10 + Math.floor(i / across) * 21, i < won)).join("")}</svg></div>`;
-  }).join("");
+  const across = 10, deck = (i, won) => `<use href="#${won ? "won" : "lost"}" x="${11.5 + (i % across) * 23}" y="${11 + Math.floor(i / across) * 21}"/>`;
+  const shape = (id, up) => `<symbol id="${id}" overflow="visible"><g transform="scale(1 ${up ? 1 : -1})"><path d="M-8.4-4.2q1.6 2.6 3.6 2.6h9.6q2 0 3.6-2.6" fill="none" stroke="${up ? "var(--board)" : "var(--ink)"}" stroke-width="2.3" stroke-linecap="round"/><circle cx="-4.2" cy="2" r="1.7" fill="${up ? "var(--maple)" : "var(--ink)"}"/><circle cx="4.2" cy="2" r="1.7" fill="${up ? "var(--maple)" : "var(--ink)"}"/></g></symbol>`;
+  const wall = (won, name) => `<svg viewBox="0 0 230 212" role="img" aria-label="${name}: ${won} landed, ${100 - won} missed">${Array.from({ length: 100 }, (_, i) => deck(i, i < won)).join("")}</svg>`;
+  document.querySelector("#boards").innerHTML = `<svg width="0" height="0" aria-hidden="true">${shape("won", true)}${shape("lost", false)}</svg>` + Object.entries(SCORES).map(([trick, places]) =>
+    `<h3>${trick}</h3><div class="places">${places.map(([calm, rough], k) => `<div class="score"><p>${WHERE[k]}<span class="count">${calm}</span></p>${wall(calm, `${trick}, ${WHERE[k]}`)}<p class="rough">Disturbed<span class="count">${rough}</span></p></div>`).join("")}</div>`).join("");
 }

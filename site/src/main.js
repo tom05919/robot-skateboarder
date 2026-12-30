@@ -1,12 +1,13 @@
 import { loadShapes } from "./stage.js";
 import { loadClips } from "./clips.js";
 import { hero } from "./hero.js";
-import { boards, contact, dream, rows } from "./story.js";
+import { boards, contact, dream, rows, stairs } from "./story.js";
 import { live } from "./live.js";
 
 const base = `${import.meta.env.BASE_URL}data/`;
 await Promise.all([loadShapes(base), loadClips(base), document.fonts.ready]);
 hero();
+stairs();
 rows();
 contact();
 dream();

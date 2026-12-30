@@ -1,9 +1,10 @@
 """Record the attempts the site shows. All of them are real simulated attempts from saved policies, except the two target motions.
 
-  PYTHONPATH=. python site/tools/attempts.py LAST.pt     # In the scoring environment. LAST.pt holds the learned model."""
+  PYTHONPATH=. python site/tools/attempts.py POLICY.pt LAST.pt     # In the scoring environment. LAST.pt holds the learned model."""
 
 import json
 import sys
+import tempfile
 from pathlib import Path
 
 import numpy as np
@@ -18,7 +19,7 @@ from src.train.ref import load  # noqa: E402
 from src.train.sim import NOMINAL, RANGES  # noqa: E402
 from src.train.task import Task  # noqa: E402
 
-OUT, SEED, FINAL = Path("site/public/data"), 7003, "runs/m5/stand_steady/policy_029589.pt"
+OUT, SEED = Path("site/public/data"), 7003
 RANGE = 12.  # Every pose number fits in 16 bits over this range, metres or radians.
 data, index = bytearray(), {}
 
@@ -71,6 +72,22 @@ def show(name, path, trick, **k):
     return r, a, t
 
 
+def down(path, seeds=range(7000, 7040)):
+    """The hardest stairs trick that a policy lands from one of the first few starts, cut to the part around the trick."""
+    for trick, name in ((7, "tre flip down 3"), (6, "tre flip down 2"), (5, "tre flip down 1"), (4, "ollie down 3"), (3, "ollie down 2"), (2, "ollie down 1")):
+        for seed in list(seeds)[:4]:
+            r, a, t = attempt(path, trick, seed)
+            if r["won"]:
+                air, stairs = flight(t), int(name[-1])
+                up, down_, q = float(t.time_s[air[0]]), float(t.time_s[air[1]]), a["qpos"].copy()
+                first, last = int(up * 50) - 45, int(down_ * 50) + 60
+                q = q[first:last]
+                q[:, [1, 14]] -= 20. * stairs
+                put("stairs", q, result=r["result"], won=True, stairs=stairs, edge=-float(q[0, 0]), pop=up - first / 50, land=down_ - first / 50, fell=None)
+                print("stairs:", name, "seed", seed)
+                return
+
+
 def judge_story():
     """An ollie that the first scorer failed because one foot left the deck for a few milliseconds at the moment it looked."""
     for seed in range(33000, 33040):
@@ -86,11 +103,11 @@ def judge_story():
             return
 
 
-def imagined(last):
+def imagined(policy, last):
     """What the learned model expects from the pop onward, given only one real state and the motor commands."""
-    b = Body()
-    r, a, t = attempt(FINAL, 1)
-    ref = load("runs/m3/ref/cue.npz,runs/m5/ref/tre_stand.npz", b)
+    b = Body(stairs=True)
+    r, a, t = attempt(policy, 1)
+    ref = load(torch.load(policy, map_location="cpu", weights_only=False)["ref"], b)
     task = Task(b, ref)
     wm = World(task.feature_dim, len(RANGES), (1024, 1024, 1024))
     wm.load_state_dict(torch.load(last, map_location="cpu", weights_only=False)["parts"]["wm"])
@@ -116,13 +133,19 @@ def imagined(last):
 
 
 def main():
-    show("tre", FINAL, 1)
-    show("ollie", FINAL, 0)
-    show("unaided", FINAL, 1, control=Unaided)
+    policy, last = sys.argv[1:]
+    file = torch.load(policy, map_location="cpu", weights_only=False)  # Trained on a version with a longer wait, but every row should start alike.
+    file["ref"][1] = {k: np.array(x) for k, x in np.load("runs/m5/ref/tre_stand.npz").items()}
+    policy = tempfile.mkdtemp() + "/policy.pt"
+    torch.save(file, policy)
+    show("tre", policy, 1)
+    show("ollie", policy, 0)
+    show("unaided", policy, 1, control=Unaided)
     for i in (586, 983, 1392, 2492, 4154, 8695):
         show(f"at{i}", f"runs/m5/tre_scratch/policy_{i:06d}.pt", 0)
     judge_story()
-    imagined(sys.argv[1])
+    down(policy)
+    imagined(policy, last)
     OUT.joinpath("attempts.bin").write_bytes(data)
     OUT.joinpath("attempts.json").write_text(json.dumps({"range": RANGE, "clips": index}))
     print(f"{len(data) / 1e6:.2f} MB")

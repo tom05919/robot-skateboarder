@@ -139,6 +139,7 @@ export class Spot {
   constructor(scene) {
     const m = parts();
     this.group = new THREE.Group();
+    this.concrete = m.upper[0].clone();
     this.marks = [];  // The painted court lines, which can be left out where words go on the ground.
     const map = m.asphalt.clone();
     map.wrapS = map.wrapT = THREE.RepeatWrapping;

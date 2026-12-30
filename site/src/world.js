@@ -18,13 +18,18 @@ export class World {
     this.reset();
   }
 
-  reset(trick = this.policy.trick, start = 0) {
+  // `seconds` is how long before the cue a run-up to the stairs begins.
+  reset(trick = this.policy.trick, start = 0, seconds = 0.4) {
     const { data, model, policy, mujoco } = this;
     if (trick !== policy.trick) policy.choose(trick);
     else policy.reset();
     mujoco.mj_resetData(model, data);
     data.qpos.set(policy.row("starts_q", start));
     data.qvel.set(policy.row("starts_v", start));
+    if (policy.facts.stairs) {  // A recorded start rolls for a while before its own cue. Skip most of that.
+      const back = seconds - policy.facts.hold / CONTROL_HZ;
+      for (const k of [0, this.root.q]) data.qpos[k] -= data.qvel[0] * back;
+    }
     this.time = 0;
     this.push = { steps: 0, force: [0, 0, 0] };
   }
@@ -34,6 +39,12 @@ export class World {
     const R = [1 - 2 * (y * y + z * z), 2 * (x * y - w * z), 2 * (x * z + w * y), 2 * (x * y + w * z), 1 - 2 * (x * x + z * z), 2 * (y * z - w * x),
       2 * (x * z - w * y), 2 * (y * z + w * x), 1 - 2 * (x * x + y * y)];
     return { q: this.motors.map(([a]) => qpos[a]), qd: this.motors.map(([, b]) => qvel[b]), gyro: [qvel[v + 3], qvel[v + 4], qvel[v + 5]], R };
+  }
+
+  // Whoever gives the cue for the stairs watches the board and calls it so that the pop lands near the edge. The policy only gets the cue.
+  due() {
+    const { qpos, qvel } = this.data;
+    return qpos[0] + qvel[0] * this.policy.lead >= this.policy.facts.pop_x;
   }
 
   shove(force, seconds = 0.1) {

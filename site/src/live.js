@@ -4,17 +4,19 @@ import { Judge } from "./judge.js";
 import { unpack } from "./policy.js";
 import { PERIOD } from "./spot.js";
 import { Picture, Riders } from "./stage.js";
+import { flight, LANE, RISE } from "./stairs.js";
 import { World } from "./world.js";
 
-const SAY = { ollie: "Landed", "tre flip": "Landed" };
+const EDGE = -6.5;  // Rolling on the platform, the robot is moved back before the stairs come into view.
 const $ = (id) => document.querySelector(id);
 
 export function live(base) {
   const canvas = $("#live"), verdict = $("#verdict"), view = $(".skate-view"), arrow = $("#arrow"), buttons = { "tre flip": $("#do-tre"), ollie: $("#do-ollie") };
   const picture = new Picture(canvas, { shadow: 4 }), riders = new Riders(picture.scene, 1);
   let world, judge, before, now, owed = 0, last = 0, seen = false, tries = 0, landed = 0, cue = Infinity, busy = false, down = false, shown = 1, eye = null;
+  let stairs = 0, steps = null, high = 0;  // How many stairs, their picture, and how high the robot is standing.
 
-  const say = (text) => (verdict.textContent = text);
+  const named = (trick) => (stairs ? `${trick} down ${stairs}` : trick), say = (text) => (verdict.textContent = text);
 
   async function load() {
     try {
@@ -32,11 +34,12 @@ export function live(base) {
   }
 
   // Put the robot back on its board where it already was, set up for one trick.
-  function ride(trick) {
-    const q = world.data.qpos, x = now ? q[0] : 0;
-    world.reset(trick, 1 + Math.floor(Math.random() * 24));
+  function ride(trick, wait) {
+    const q = world.data.qpos, x = now && !stairs ? q[0] % PERIOD : 0;
+    world.reset(named(trick), 1 + Math.floor(Math.random() * 24), wait);
     q[0] += x;
     q[world.root.q] += x;
+    if (stairs) eye = null;
     before = now = Float64Array.from(q);
     down = false;
     cue = Infinity;
@@ -45,30 +48,31 @@ export function live(base) {
   function go(trick) {
     if (!world) return;
     // An ollie starts from the riding stance, so it can follow straight on. A tre flip needs its own stance, so the robot sets up again.
-    if (trick === "ollie" && !busy && !down && world.policy.trick) world.policy.ready("ollie");
+    if (trick === "ollie" && !stairs && !busy && !down) world.policy.ready("ollie");
     else ride(trick);
-    judge.start(trick);
+    judge.start(trick, stairs);
     busy = true;
-    cue = world.time + (trick === "ollie" ? 0.12 : 0.3);
+    cue = stairs ? "at the edge" : world.time + (trick === "ollie" ? 0.12 : 0.3);
     say("");
   }
 
   function finish(result) {
     busy = false;
     tries++;
-    const won = result === world.policy.trick;
+    const won = result === judge.trick;
     landed += won;
-    say(won ? SAY[result] : result[0].toUpperCase() + result.slice(1));
+    say(won ? "Landed" : result[0].toUpperCase() + result.slice(1));
     $("#tally").textContent = `${landed} of ${tries} landed`;
     if (won) world.policy.ready("ollie");
   }
 
   function step() {
-    if (world.time >= cue - 1e-9) (world.policy.cued = true), (cue = Infinity);
+    if (cue === "at the edge" ? world.due() : world.time >= cue - 1e-9) (world.policy.cued = true), (cue = Infinity);
     before = now;
     world.step(busy ? () => judge.watch() : null);
     const q = world.data.qpos, height = q[world.root.q + 2];
-    if (q[0] > 2 * PERIOD) q[0] -= 2 * PERIOD, (q[world.root.q] -= 2 * PERIOD), (before = null), (eye[0] -= 2 * PERIOD);
+    const back = q[0] > 2 * PERIOD || (stairs && !busy && !down && q[0] < 0 && q[0] > EDGE);  // The yard repeats, so nobody sees this.
+    if (back) q[0] -= PERIOD, (q[world.root.q] -= PERIOD), (before = null), eye && (eye[0] -= PERIOD);
     now = Float64Array.from(q);
     before ??= now;
     down ||= height < 0.42;
@@ -85,13 +89,15 @@ export function live(base) {
       for (let j = 0; j < 4; j++) same += before[k + j] * now[k + j];
       if (same < 0) for (let j = 0; j < 4; j++) q[k + j] = now[k + j];
     }
-    riders.place(0, q);
-    const at = [q[world.root.q], q[world.root.q + 1]];
+    const lane = stairs * LANE;
+    riders.place(0, q, [0, -lane]);
+    const at = [q[world.root.q] + (stairs && q[0] < 0.6 ? 1.3 : 0), q[world.root.q + 1] - lane];  // Look ahead on the platform, so the edge is seen coming.
     eye = eye ? [eye[0] + (at[0] - eye[0]) * 0.14, eye[1] + (at[1] - eye[1]) * 0.05] : at;
     picture.spot.follow(eye[0]);
+    high += ((eye[0] < 0.4 ? 0.7 * stairs * RISE : 0) - high) * 0.06;
     picture.light(eye);
     const narrow = canvas.clientWidth < 620;
-    picture.look(eye, { distance: 8.2, height: 1.7, angle: -84, fov: narrow ? 34 : 27, aim: 1.22 });
+    picture.look(eye, { distance: stairs ? 9.4 : 8.2, height: 1.7, angle: -84, fov: narrow ? 34 : 27, aim: 1.22 + high });
     const want = $("#feel").checked ? 0 : 1;
     shown += Math.sign(want - shown) * Math.min(Math.abs(want - shown), 0.08);
     riders.boards(shown);
@@ -120,6 +126,16 @@ export function live(base) {
     } else if (!e.isIntersecting) seen = false;
   }, { rootMargin: "300px" }).observe(canvas);
 
+  for (const input of document.querySelectorAll("input[name=stairs]")) input.addEventListener("change", () => {
+    stairs = Number(input.value);
+    if (steps) picture.scene.remove(steps);
+    picture.scene.add((steps = flight(stairs, picture.spot.concrete)));
+    high = 0.7 * stairs * RISE;
+    busy = false;
+    now = eye = null;
+    if (world) ride("ollie", 6);
+    say("");
+  });
   for (const [trick, button] of Object.entries(buttons)) button.addEventListener("click", () => go(trick));
   addEventListener("keydown", (e) => {
     if (!seen || e.metaKey || e.ctrlKey || e.altKey) return;

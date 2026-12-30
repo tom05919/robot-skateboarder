@@ -12,14 +12,17 @@ import mujoco as mj
 import numpy as np
 
 sys.path.insert(0, ".")
+from src import stairs  # noqa: E402
 from src.g1 import build  # noqa: E402
+
+stairs.LONG = 60.  # A longer run-up than in training, so the robot can roll around on the platform while nobody presses anything.
 
 OUT = Path("site/public/data")
 
 
 def physics():
     """Build the model exactly as the project does, but delete shapes that touch nothing."""
-    full, compile_ = build(), mj.MjSpec.compile
+    full, compile_ = build(stairs=True), mj.MjSpec.compile
 
     def bare(spec, *a):
         for geom in list(spec.geoms):
@@ -36,7 +39,7 @@ def physics():
             geom.material = ""
         return compile_(spec, *a)
     mj.MjSpec.compile = bare
-    small = build()
+    small = build(stairs=True)
     mj.MjSpec.compile = compile_
     return full, small
 
@@ -78,11 +81,11 @@ def main():
         put(k, z[k], "f4")
     tricks = [str(t) for t in z["tricks"]]
     for t in tricks:
-        put(f"{t}.goal", z[f"{t}.goal"], "f4")
+        put(f"{t}.goal", z[f"{t}.goal"], "f2")
         put(f"{t}.act", z[f"{t}.act"], "f4")
         put(f"{t}.starts_q", np.vstack((z[f"{t}.start_q"][None], z[f"{t}.starts_q"][:24])), "f4")
         put(f"{t}.starts_v", np.vstack((z[f"{t}.start_v"][None], z[f"{t}.starts_v"][:24])), "f4")
-    facts = {"tricks": {t: {k: int(z[f"{t}.{k}"]) for k in ("wait", "hold", "pop", "land")} for t in tricks}, "hist": int(z["hist"]), "iteration": int(z["iteration"]), "arrays": index}
+    facts = {"tricks": {t: {k: int(z[f"{t}.{k}"]) for k in ("wait", "hold", "pop", "land", "stairs")} | {"pop_x": float(z[f"{t}.pop_x"])} for t in tricks}, "hist": int(z["hist"]), "iteration": int(z["iteration"]), "arrays": index}
     (OUT / "policy.bin").write_bytes(data)
     (OUT / "policy.json").write_text(json.dumps(facts))
     for f in sorted(OUT.iterdir()):

@@ -49,8 +49,8 @@ input[type="range"]::-webkit-slider-thumb { appearance: none; width: 3rem; heigh
 input[type="range"]::-moz-range-thumb { width: 3rem; height: .625rem; background: var(--board); border: 0; border-top: 3px solid var(--ply); border-radius: 1rem; }
 
 /* The pages in between: one idea each, with room around it. */
-.practice, .judge, .dream, .test, footer { padding: clamp(5.5rem, 13vh, 9rem) var(--side) clamp(3rem, 7vh, 5rem); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
-.practice h2, .judge h2, .dream h2, .test h2, footer h2 { text-align: center; }
+.down, .practice, .judge, .dream, .test, footer { padding: clamp(5.5rem, 13vh, 9rem) var(--side) clamp(3rem, 7vh, 5rem); display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; }
+.down h2, .practice h2, .judge h2, .dream h2, .test h2, footer h2 { text-align: center; }
 .lead { margin-top: 1.1rem; max-width: 35rem; text-align: center; color: var(--soft); font-size: 1.0625rem; }
 
 .skate { height: max(100svh, 38rem); background: var(--yard); }
@@ -89,6 +89,7 @@ th, td { text-align: left; font-weight: 400; padding: .7rem .8rem .7rem 0; borde
 thead th { border: 0; color: var(--soft); font-size: .875rem; padding: .2rem .8rem .5rem 0; }
 td { font-size: 1.2rem; font-weight: 700; line-height: 1; }
 
+#down { width: 100vw; height: clamp(16rem, 36vw, 31rem); margin-top: 1rem; }
 #dream { height: clamp(15rem, 30vw, 24rem); margin-top: 1rem; }
 .amounts { width: min(46rem, 100%); margin-top: 1.4rem; display: grid; gap: 1.3rem; }
 .amounts div { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .45rem; }
@@ -96,9 +97,13 @@ td { font-size: 1.2rem; font-weight: 700; line-height: 1; }
 .amounts dt { color: var(--soft); }
 .amounts dd { margin: 0; font-size: 1.35rem; }
 
-#boards { width: 100%; max-width: 62rem; margin-top: clamp(2.6rem, 7vh, 4.5rem); display: grid; grid-template-columns: 1fr 1fr; gap: 3.4rem clamp(2.5rem, 7vw, 6rem); }
-.score p { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .9rem; color: var(--soft); }
-.count { font-size: 1.35rem; color: var(--ink); white-space: nowrap; order: 2; }
+#boards { width: 100%; max-width: 66rem; margin-top: clamp(2rem, 5vh, 3.5rem); }
+#boards h3 { margin: 2.6rem 0 1.1rem; font-size: 1.35rem; }
+.places { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2rem clamp(1.4rem, 3.5vw, 3.2rem); }
+.score p { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; margin-bottom: .6rem; }
+.score .rough { margin: .5rem 0 0; color: var(--soft); font-size: .9375rem; }
+.count { font-size: 1.35rem; white-space: nowrap; }
+.rough .count { font-size: 1rem; }
 .score svg { width: 100%; height: auto; display: block; overflow: visible; }
 
 .crowd { margin-top: clamp(3rem, 8vh, 6rem); background: var(--night); }
@@ -118,7 +123,8 @@ td { font-size: 1.2rem; font-weight: 700; line-height: 1; }
   .moments span:first-child { display: none; }
   .moments { grid-template-columns: repeat(var(--shots), 1fr); }
   .try canvas { height: 6.4rem; }
-  .split, #boards { grid-template-columns: 1fr; }
+  .split { grid-template-columns: 1fr; }
+  .places { grid-template-columns: 1fr 1fr; }
   .verdict { bottom: 12rem; }
 }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .button:active { transform: none; } }

@@ -1,7 +1,9 @@
 // The project's own scorer, src/events.py, for one attempt at a time. It reads every physics step, 1600 a second.
-const HZ = 1600, TURN = Math.PI / 4, AIR_S = 0.1, GAP_M = 0.05, CATCH_S = 0.1, RIDE_S = 2.5, ROLL = 0.05, LAPSE_S = 0.05, SETUP_S = 0.3, FREE_S = 0.05;
+import { RISE } from "./stairs.js";
+
+const HZ = 1600, TURN = Math.PI / 4, AIR_S = 0.1, GAP_M = 0.05, CATCH_S = 0.1, RIDE_S = 2.5, ROLL = 0.05, LAPSE_S = 0.05, SETUP_S = 0.3, FREE_S = 0.05, REAR_AXLE = 0.199;
 const TURNS = { ollie: [0, 0], "tre flip": [-2 * Math.PI, -2 * Math.PI] };
-const FLAGS = ["front", "rear", "footDown", "bodyDown", "tail", "wheels", "deck", "held"];
+const FLAGS = ["front", "rear", "footDown", "bodyDown", "tail", "wheels", "deck", "held", "stairs"];
 
 const runs = (flag, value) => {
   const out = [];
@@ -28,7 +30,7 @@ export class Judge {
     // Which flag each pair of shapes raises.
     this.kind = Array.from({ length: m.ngeom }, (_, g) => {
       const name = m.geom(g).name, body = m.geom_bodyid[g];
-      return name === "ground" ? "ground" : wheels.has(body) ? "wheel" : m.body_rootid[body] === board ? (name === "tail" ? "tail" : "deck")
+      return name === "ground" ? "ground" : name.startsWith("stair") ? "stair" : wheels.has(body) ? "wheel" : m.body_rootid[body] === board ? (name === "tail" ? "tail" : "deck")
         : name.startsWith("g1_left_foot") ? "front" : name.startsWith("g1_right_foot") ? "rear" : "body";
     });
     this.pelvis = m.body("g1_pelvis").id;
@@ -36,9 +38,10 @@ export class Judge {
     this.start("ollie");
   }
 
-  start(trick) {
+  start(trick, stairs = 0) {
     this.trick = trick;
-    this.log = Object.fromEntries([...FLAGS, "yaw", "spin", "flip", "vx", "up", "gap"].map((k) => [k, []]));
+    this.stairs = stairs;
+    this.log = Object.fromEntries([...FLAGS, "yaw", "spin", "flip", "vx", "up", "gap", "x"].map((k) => [k, []]));
     this.turned = [0, 0];
     this.verdict = null;
     this.landed = null;
@@ -52,7 +55,8 @@ export class Judge {
       const c = list.get(i), a = kind[c.geom1], b = kind[c.geom2];
       c.delete();
       for (const [x, y] of [[a, b], [b, a]]) {
-        if (y === "ground") {
+        if (y === "ground" || y === "stair") {
+          if (y === "stair") now.stairs = 1;
           if (x === "front" || x === "rear") now.footDown = 1;
           if (x === "body") now.bodyDown = 1;
           if (x === "tail") now.tail = 1;
@@ -76,6 +80,7 @@ export class Judge {
     if (last !== undefined) yaw += 2 * Math.PI * Math.round((last - yaw) / (2 * Math.PI));
     log.yaw.push(yaw);
     log.vx.push(v[0]);
+    log.x.push(data.xpos[3 * this.board]);
     log.up.push(R[9 * this.pelvis + 8]);
     log.gap.push(now.wheels || now.tail || now.deck ? 0 : this.clearance());
   }
@@ -100,8 +105,10 @@ export class Judge {
     if (b >= n) return first < n && first <= b ? "came off the board" : null;
     this.landed = b;
     if (!log.tail.slice(Math.max(0, a - 0.1 * HZ), a + 1).some(Boolean)) return "no pop off the tail";
-    if (b - a < AIR_S * HZ || Math.max(...log.gap.slice(a, b)) < GAP_M) return first < n || n - b > CATCH_S * HZ ? "barely left the ground" : null;
+    if (b - a < AIR_S * HZ || Math.max(...log.gap.slice(a, b)) - this.stairs * RISE < GAP_M) return first < n || n - b > CATCH_S * HZ ? "barely left the ground" : null;
     if (first < b) return "came off the board";
+    if (this.stairs && log.stairs.slice(a).some(Boolean)) return "hit the stairs";
+    if (this.stairs && log.x[a] > REAR_AXLE) return "popped after the edge";
     const end = b + CATCH_S * HZ + RIDE_S * HZ, at = Math.min(b + CATCH_S * HZ, n - 1);
     if (n <= b + CATCH_S * HZ) return null;
     if (trick === "ollie") {
