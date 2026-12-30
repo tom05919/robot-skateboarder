@@ -2,7 +2,7 @@
 
 import torch
 
-from .body import DECK, FRONT, REAR, TAIL, WHEEL, flat
+from .body import DECK, DT, FRONT, REAR, TAIL, WHEEL, flat
 from .nets import HIST
 from .sim import VARIANTS, make_sim, sample_variants
 from .task import CAUSES, OBS
@@ -10,11 +10,12 @@ from .task import CAUSES, OBS
 BIN = 10        # Frames per practice section, 0.2 s.
 FIRST = .25     # Share of ordinary resets that start at the very first frame. Probe worlds always do.
 FAILING = .4    # Share that starts shortly before sections where attempts are being lost.
+SHOVE_N, SHOVE_STEPS = (10., 45.), 5  # Strength in newtons, and length in control steps, 0.1 s.
 STAGES = ("attempts", "length", "pop", "air", "catch", "finish", "clearance", "strike")
 
 
 class Env:
-    def __init__(self, task, n, native=False, seed=0, copies=32, varied=True, probes=None, scale=1., shares=None, **kw):
+    def __init__(self, task, n, native=False, seed=0, copies=32, varied=True, probes=None, scale=1., shares=None, shoves=0., **kw):
         self.task, self.body, self.ref, self.n = task, task.body, task.ref, n
         self.device = dev = self.body.device
         self.sim = make_sim(self.body, n, sample_variants(min(n, VARIANTS), seed) if varied else None, native, **kw)
@@ -23,6 +24,7 @@ class Env:
         self.copies = copies
         self.probe = torch.arange(n, device=dev) < (n // 8 if probes is None else probes)  # Always full attempts, no exploration noise.
         zeros = lambda *k, dtype=torch.float32: torch.zeros(n, *k, dtype=dtype, device=dev)
+        self.shoves, self.pushed = shoves, zeros(dtype=torch.long)  # Shoves per second in each world, and steps left of the current one.
         self.f, self.age = zeros(dtype=torch.long), zeros(dtype=torch.long)
         self.before, self.history = zeros(29), zeros(HIST, OBS)
         self.full, self.struck, self.landed = (zeros(dtype=torch.bool) for _ in range(3))
@@ -77,6 +79,7 @@ class Env:
 
     def step(self, a):
         t, r, s, f, before = self.task, self.ref, self.state, self.f, self.before
+        pushed = self.shove() if self.shoves else torch.zeros_like(self.probe)
         self.sim.step(t.target(a), t.target(before))
         n, touch = self.body.read(self.sim.qpos, self.sim.qvel).map(torch.clone), self.sim.flags.float()
         # A foot can skip off the deck and back within one step. As a share of the step, that still costs something.
@@ -87,12 +90,23 @@ class Env:
         reward, over = torch.where(ok, t.reward(n, touch, f1, a, before), 0.), (margins > 0).any(-1) | ~ok
         done = over | (f1 >= r.last[f1])
         out = {"s": s, "n": n, "a": a, "before": before, "f": f, "f1": f1, "touch": touch, "reward": reward, "over": over, "done": done,
-               "ok": ok, "age": self.age}
+               "ok": ok & ~pushed, "age": self.age}  # Nothing the model sees explains a shove, so it must not learn from those steps.
         self.why += (margins > 0).sum(0)
         self._progress(n, touch, f1, over, done, ok)
         self.f, self.age, self.before = f1, self.age + 1, a
         self.reset(done)
         return out
+
+    def shove(self):
+        """Push some riders on the chest, level and from any side. Probe worlds are left alone. Returns who is being pushed."""
+        n, dev = self.n, self.device
+        fresh = (torch.rand(n, device=dev) < self.shoves * DT) & (self.pushed == 0) & ~self.probe
+        way, size = 2 * torch.pi * torch.rand(n, device=dev), SHOVE_N[0] + (SHOVE_N[1] - SHOVE_N[0]) * torch.rand(n, device=dev)
+        force = torch.stack((way.cos(), way.sin(), torch.zeros(n, device=dev)), -1) * size[:, None]
+        self.pushed = torch.where(fresh, SHOVE_STEPS, (self.pushed - 1).clamp(min=0))
+        on = self.pushed > 0
+        self.sim.shove.copy_(torch.where(on[:, None], torch.where(fresh[:, None], force, self.sim.shove), 0.))
+        return on
 
     def _progress(self, n, touch, f1, over, done, ok):
         r = self.ref

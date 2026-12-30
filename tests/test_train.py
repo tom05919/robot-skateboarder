@@ -365,6 +365,30 @@ class TrainTests(unittest.TestCase):
         train(arguments(["--algo", algo, "--out", str(out), "--ref", str(self.dir / "ref.npz"), "--iterations", str(iterations), *SMALL, *extra]))
         return out
 
+    def test_shoves(self):
+        """A shove must move both simulators alike, spare the probe worlds, and be hidden from the learned dynamics."""
+        sims = WarpSim(self.body, 2), NativeSim(self.body, 2)
+        still = self.body.q0 + self.body.load
+        start = torch.tensor(self.body.start, dtype=torch.float32).repeat(2, 1)
+        for s in sims:
+            s.write(torch.ones(2, dtype=torch.bool), start, torch.zeros(2, self.body.m.nv))
+            s.shove[1] = torch.tensor([0., 40., 0.])
+            for _ in range(5):
+                s.step(still.expand(2, 29), still.expand(2, 29))
+        a, b = (self.body.read(s.qpos, s.qvel) for s in sims)
+        torch.testing.assert_close(a.v, b.v, atol=5e-3, rtol=0)
+        self.assertGreater(float(b.v[1, 1] - b.v[0, 1]), .03)
+        env = Env(self.task, 12, native=True, seed=0, copies=2, varied=False, probes=4, shoves=10.)
+        seen = torch.zeros(12, dtype=torch.bool)
+        for _ in range(20):
+            step = env.step(self.ref.act[env.f])
+            on = env.pushed > 0
+            seen |= on
+            self.assertFalse((step["ok"] & on).any())
+            self.assertTrue(((env.sim.shove.norm(dim=-1) > 9.9) == on).all())
+        self.assertFalse(seen[env.probe].any())
+        self.assertTrue(seen.any())
+
     def test_gradients_reach_the_policy(self):
         args = arguments(["--out", str(self.dir), *SMALL])
         t = WorldTrainer(Env(self.task, 8, native=True, copies=2), args)

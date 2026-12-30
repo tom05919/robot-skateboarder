@@ -61,6 +61,7 @@ class NativeSim:
         self.qpos, self.qvel = torch.zeros(n, body.m.nq), torch.zeros(n, body.m.nv)
         self.flags = torch.zeros(n, len(FLAGS), dtype=torch.bool)
         self.planted = torch.zeros(n, 2)  # Share of the last control step that the front and rear foot were on the board.
+        self.torso, self.shove = body.m.body("g1_torso_link").id, torch.zeros(n, 3)  # Newtons on the chest, held until changed.
         self.pool, self.threads = ThreadPoolExecutor(threads), threads
         self.overflow, self.used, self.slots = torch.zeros(n, dtype=torch.int32), torch.zeros(1), 1
 
@@ -78,6 +79,7 @@ class NativeSim:
             for k in range(SUBSTEPS):
                 if k == 0:
                     d.ctrl[:] = before[i] if late else target[i]
+                    d.xfrc_applied[self.torso, :3] = self.shove[i].numpy()
                 elif k == late:
                     d.ctrl[:] = target[i]
                 mj.mj_step(m, d)
@@ -121,6 +123,7 @@ class WarpSim:
             self.overflow, self.niter, self._t, self._b = t(d.overflow), t(d.solver_niter), t(self.target), t(self.before)
             self._bits, self._on, self.used, self.slots = t(self.bits), t(self.on), t(self.most), d.naconmax
             self.shift = torch.arange(len(FLAGS), device=self.device)
+            self.shove = t(d.xfrc_applied)[:, body.m.body("g1_torso_link").id, :3]  # Newtons on the chest, held until changed.
             self._kernels()
             self.qpos[:] = torch.tensor(body.start, dtype=torch.float32, device=self.device)
             self.graph = None

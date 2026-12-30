@@ -45,6 +45,7 @@ def arguments(argv=None):
     add("--contacts", type=int, default=96, help="contact slots per world, pooled over all worlds. Raise it if the log warns, because running out can crash")
     add("--rows", type=int, default=320, help="constraint rows per world")
     add("--start-noise", type=float, default=1., help="scale of the random changes to starting states")
+    add("--shoves", type=float, default=0., help="random shoves on the chest per second in each world, 10 to 45 N for 0.1 s")
     add("--smooth", type=float, default=SMOOTH, help="cost of changing motor commands while riding, to stop shaking")
     add("--log-every", type=int, default=20)
     add("--save-minutes", type=float, default=4.)
@@ -99,7 +100,7 @@ def train(args):
     body = Body(args.device)
     ref = load(args.ref, body)
     task = Task(body, ref, args.smooth)
-    env = Env(task, args.num_envs, args.native, args.seed + (old["iteration"] if old else 0), scale=args.start_noise, shares=args.shares,
+    env = Env(task, args.num_envs, args.native, args.seed + (old["iteration"] if old else 0), scale=args.start_noise, shares=args.shares, shoves=args.shoves,
               threads=args.threads, contacts=args.contacts, rows=args.rows)
     say(f"{time.strftime('%F %T')} {json.dumps(vars(args))}")
     for r in getattr(ref, "parts", [ref]):
@@ -126,7 +127,8 @@ def train(args):
             for g in part.param_groups if name.startswith("opt") else ():
                 g["lr"] = args.lr
         start, steps, trainer.count, trainer.updates = old["iteration"], old["steps"], old["count"], old["count"]
-        env.lost.copy_(old["env"]["lost"]), env.seen.copy_(old["env"]["seen"])
+        if len(old["env"]["lost"]) == len(env.lost):  # Where attempts tend to fail. A longer clip starts that record afresh.
+            env.lost.copy_(old["env"]["lost"]), env.seen.copy_(old["env"]["seen"])
         say(f"resumed at iteration {start}. The replay buffer and simulator states start fresh.")
     elif source:
         say(f"networks taken from {args.init}")
