@@ -23,7 +23,8 @@ G, FPS = 9.81, 50
 SPEED = {1: 2.3, 2: 2.8, 3: 3.5}
 POP_AT = -.06                     # Where the middle of the board is at the pop. The platform ends at 0, and the rear wheels are 20 cm behind the middle.
 LEAD = 180                        # Most frames of rolling and crouching kept before the pop, so that waiting for the cue is practised too.
-LOW = {1: .50, 2: .48, 3: .46}    # Pelvis height over the board at the bottom of the landing.
+REACH = .64                       # Pelvis height over the board at touchdown. In free fall the feet can push the board away but never pull it back.
+LOW = {1: .48, 2: .46, 3: .44}    # Pelvis height over the board at the bottom of the landing.
 
 
 def poses(raw, m):
@@ -92,7 +93,7 @@ def down(raw, n, m=None):
         H = level(matrix(q[i, 3:7]))
         return (q[i, root:root + 3] - q[i, :3]) @ H, H.T @ matrix(q[i, root + 3:root + 7])
     at, air = q[L].copy(), legs.soles(q[L])
-    reach = max(seen(L)[0][2], min(.70, seen(L)[0][2] + .9 * hang * dt))
+    reach = max(seen(L)[0][2], REACH)
     sink = G * fall * dt
     stroke = reach - LOW[n]
     stop = 2 * stroke / sink  # Seconds to bring the body to rest over that distance.
@@ -119,7 +120,8 @@ def down(raw, n, m=None):
             goal = seen(settled)[0]
             side = place[:2] if late > settled - L else (1 - part) * seen(L)[0][:2] + part * goal[:2]
             if late < 0:
-                high = (1 - part) * seen(L)[0][2] + part * reach
+                even = (i - L) / hang  # At a steady speed, because nothing can slow it down again in the air.
+                high = (1 - even) * seen(L)[0][2] + even * reach
             else:
                 s = min(late * dt, stop)
                 high = reach - sink * s + sink * s * s / (2 * stop)
@@ -143,6 +145,7 @@ def down(raw, n, m=None):
           "tail_down": grow(raw["tail_down"].astype(bool), hold(False)), "wheels_down": grow(raw["wheels_down"].astype(bool), hold(False))}
     on["wheels_down"][top:down_at], on["wheels_down"][down_at:] = False, True
     on["rear_on"][L:L + (hang + 1) // 2] = False if not raw["rear_on"][first + L] else True
+    on["front_on"][down_at:] = on["rear_on"][down_at:] = True  # The flat plan lets the feet hop just after it lands. A fall like this needs both legs.
     weight = np.concatenate((raw["foot_weight"][first:first + L + 1], np.ones((total - L - 1, 2))))
     known = {}
     if "qvel" in raw:  # Exact speeds and commands hold until the flat landing.

@@ -93,6 +93,8 @@ class Ref:
             on[land + on[land:, i].argmax():, i] = 1
         near = np.stack([np.roll(np.pad(on, ((1, 1), (0, 0)), "edge"), k, 0)[1:-1] for k in (-1, 0, 1)])
         self.on, self.on_lo, self.on_hi = f(on), f(near.min(0)), f(near.max(0))  # One frame early or late is fine.
+        if self.stairs:  # Falling together, a foot can only touch the board by kicking it away. Being close to it is enough until they land.
+            self.on_lo[int(round(float(raw["t_catch"]) / DT)):land, FRONT] = self.on_lo[int(round(float(raw["t_catch"]) / DT)):land, REAR] = 0
         # A strike lasts milliseconds and shows up in the step that ends just after it, so give credit around that moment.
         tail = np.maximum(on[:, TAIL], np.roll(on[:, TAIL], 1))
         self.strike = f(np.maximum(tail, .5 * np.maximum(np.roll(tail, 1), np.roll(tail, -1))))

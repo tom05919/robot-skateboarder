@@ -139,6 +139,11 @@ class TrainingTests(unittest.TestCase):
                 self.assertLess(gap[:r.pop - 12].abs().max(), .006)       # And rolling on the platform before that.
                 self.assertLess(gap[r.land + 3:].abs().max(), .006)
                 self.assertGreater(r.S.bp[r.land, 0] - .4, (n - 1) * RUN)  # The tail lands past the last step.
+                fall = slice(r.catch, r.land)  # No foot has to press on a falling board, but both must be on it again once it lands.
+                self.assertFalse(r.on_lo[fall][:, [FRONT, REAR]].any())
+                self.assertTrue(r.on_hi[r.land - 2:r.land][:, [FRONT, REAR]].all() and r.on_lo[r.land + 2:][:, [FRONT, REAR]].all())
+                apart = (r.S.p[:, 2] - r.S.bp[:, 2])[fall]
+                self.assertLess(float(apart.max()), .70)  # Bent legs at touchdown.
                 # Well before the pop, the policy is told exactly what it is told on flat ground.
                 a, b = r.pop - 40, base.pop - 40
                 torch.testing.assert_close(r.goal[a], base.goal[b], atol=2e-2, rtol=0)
