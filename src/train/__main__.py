@@ -137,8 +137,10 @@ def train(args):
         say(f"resumed at iteration {start}. The replay buffer and simulator states start fresh.")
     elif source:
         say(f"networks taken from {args.init}")
-        if args.keep:
+        if args.keep:  # A run that already kept to an older policy goes on keeping to that one.
             trainer.remember()
+            if "old" in source["parts"]:
+                trainer.old.load_state_dict(source["parts"]["old"])
     env.report()
 
     def checkpoint(i):

@@ -451,6 +451,15 @@ class TrainTests(unittest.TestCase):
                 result, replay = attempt(out / "policy.pt", 0, seconds=.4)
                 self.assertNotEqual(result["result"], "ollie")
                 self.assertEqual(replay["qpos"].shape, (20, self.body.m.nq))
+        parts = lambda path: torch.load(path, weights_only=False)["parts"]
+        first = self.dir / "first.pt"  # What the policy knew before it was asked to learn more, and keep, twice over.
+        first.write_bytes((self.dir / "wm" / "last.pt").read_bytes())
+        for _ in range(2):
+            source = self.dir / "source.pt"
+            source.write_bytes((self.dir / "wm" / "last.pt").read_bytes())
+            self.smoke("wm", 4, "--init", str(source), "--keep", "1")
+        for k, x in parts(self.dir / "wm" / "last.pt")["old"].items():
+            torch.testing.assert_close(x, parts(first)["ema"][k])
         lines = []
         check(self.dir / "wm" / "last.pt", worlds=8, steps=60, say=lines.append)
         self.assertTrue(any(line.startswith("riding") for line in lines))
