@@ -18,9 +18,8 @@ from PIL import Image, ImageDraw, ImageFont
 from ..g1 import build
 from .body import DT
 from .evaluate import attempt
+from .table import STORE, table
 
-STORE = Path("runs/progress")  # Clips and numbers. Not in Git.
-LOG, MARK = Path("TRAINING_LOG.md"), "<!-- Written by src.train.record. Do not edit below. -->"
 SEED = 7000  # Every policy faces the same starts.
 SIZE = (640, 360)
 RULE = 2  # Which version of the scorer judged a row. The first one watched for 1 s and failed on single instants.
@@ -95,16 +94,6 @@ def one(path, run, file, attempts, pool, trick):
     with open(STORE / "checkpoints.jsonl", "a") as f:
         f.write(json.dumps(row) + "\n")
     print(json.dumps(row), flush=True)
-
-
-def table():
-    rows = {(r["run"], r["iteration"]): r for r in map(json.loads, open(STORE / "checkpoints.jsonl"))}  # A rescored policy replaces its old row.
-    out = ["| Run | Iteration | Rule | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
-    for r in rows.values():
-        n, shake = r["attempts"], "fell" if r["shake_rad_s"] is None else f"{r['shake_rad_s']:.2f}"
-        out.append(f"| {r['run']} | {r['iteration']} | {r.get('rule', 1)} | {r['landed']}/{n} | {r['still_up']}/{n} | {r['strikes']}/{n} | {r['clearance_cm']} cm | {shake} | `{r['clip']}` |")
-    text = LOG.read_text()
-    LOG.write_text(text[:text.index(MARK)] + MARK + "\n\n" + "\n".join(out) + "\n")
 
 
 def main():

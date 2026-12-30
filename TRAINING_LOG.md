@@ -512,3 +512,10 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | steady_skips tre flip | 25618 | 2 | 20/20 | 20/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_025618.mp4` |
 | both_skips ollie | 21239 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_021239.mp4` |
 | both_skips tre flip | 21239 | 2 | 16/20 | 17/20 | 20/20 | 25.0 cm | 0.03 | `both_skips-tre-flip_021239.mp4` |
+| stand_up ollie | 21071 | 2 | 20/20 | 20/20 | 20/20 | 16.4 cm | 0.02 | `stand_up-ollie_021071.mp4` |
+| stand_up tre flip | 21071 | 2 | 17/20 | 17/20 | 20/20 | 25.7 cm | 0.02 | `stand_up-tre-flip_021071.mp4` |
+| steady_skips ollie | 26026 | 2 | 20/20 | 20/20 | 20/20 | 17.4 cm | 0.01 | `steady_skips-ollie_026026.mp4` |
+| steady_skips tre flip | 26026 | 2 | 19/20 | 20/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_026026.mp4` |
+| both_skips ollie | 21644 | 2 | 20/20 | 20/20 | 20/20 | 16.4 cm | 0.01 | `both_skips-ollie_021644.mp4` |
+| both_skips tre flip | 21644 | 2 | 12/20 | 12/20 | 20/20 | 25.5 cm | 0.03 | `both_skips-tre-flip_021644.mp4` |
+| stand_up ollie | 21469 | 2 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `stand_up-ollie_021469.mp4` |
