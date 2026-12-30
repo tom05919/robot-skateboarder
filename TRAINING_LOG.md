@@ -34,8 +34,9 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 16 | `calm_05b` | 14:03 | Adroit | 2,844 it, 40 min | Run 14 again, unchanged | Shake gone by iteration 4247. Shook while waiting for the cue, which the 10-start test did not measure then. Landings slipped to 7 to 9 of 10 late in the run |
 | 17 | `plant_a` | 14:47 | Adroit | 2,075 it, 30 min | From the end of 15, to repair the bounce. A foot that lifts when it should be planted now costs reward | Failed. Stuck at 1 to 9 of 20 landings |
 | 18 | `plant_b` | 14:47 | Adroit | 2,114 it, 30 min | From 12, with the 40x penalty and the planted-foot cost | **Current demo policy** (iteration 2874). Calm, 197/200 normal and 193/200 disturbed starts. Landings slipped to about 10 of 20 later in the run |
-| 19 | `tre_scratch` | 17:10 | Adroit | up to 95 min | **First tre flip training.** Everything from scratch. World model learns alone for 700 iterations, and 35% of robots also make large, varied leg changes | Running |
-| 20 | `tre_from_ollie` | 17:10 | Adroit | up to 95 min | Same, but the policy starts from the end of run 18, which can already ride | Running |
+| 19 | `tre_scratch` | 17:10 | Adroit | 9,054 it, 111 min | **First tre flip training.** Everything from scratch. World model learns alone for 700 iterations, and 35% of robots also make large, varied leg changes | **First learned tre flips.** Best policy, iteration 8,695, lands 54 of 60 practice starts. Scores swing a lot between saves. Iteration 5,402 scored 19 of 20, but only 31 of 60 on more starts |
+| 20 | `tre_from_ollie` | 17:10 | Adroit | 8,962 it, 111 min | Same, but the policy starts from the end of run 18, which can already ride | Learned faster at first, then about level with run 19. Best on practice starts was iteration 6,974, with 50 of 60 |
+| 21 | `both` | 18:30 | Adroit | up to 115 min | **One policy for both tricks.** From run 19 at about iteration 6,230. Half the robots practise the ollie, half the tre flip | Running |
 
 Runs 19 and 20 paused at about iteration 1,410, after 15 minutes. Most of their policy updates since iteration 700 had been lost to invalid gradients: the check for how far the board is off course took the square root of a number that rounding can push just below zero. Fixed, tested, and both resumed from where they stopped.
 
@@ -228,3 +229,53 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 | tre_scratch | 1392 | 0/10 | 0/10 | 10/10 | 21.7 cm | fell | `tre_scratch_001392.mp4` |
 | tre_scratch | 1416 | 0/10 | 0/10 | 10/10 | 21.6 cm | fell | `tre_scratch_001416.mp4` |
 | tre_from_ollie | 1403 | 0/10 | 0/10 | 10/10 | 25.8 cm | fell | `tre_from_ollie_001403.mp4` |
+| tre_scratch | 1660 | 0/10 | 0/10 | 10/10 | 27.0 cm | fell | `tre_scratch_001660.mp4` |
+| tre_from_ollie | 1644 | 0/10 | 0/10 | 10/10 | 24.1 cm | fell | `tre_from_ollie_001644.mp4` |
+| tre_from_ollie | 2054 | 0/20 | 0/20 | 19/20 | 24.8 cm | fell | `tre_from_ollie_002054.mp4` |
+| tre_from_ollie | 2463 | 1/20 | 0/20 | 20/20 | 24.3 cm | fell | `tre_from_ollie_002463.mp4` |
+| tre_scratch | 2077 | 0/20 | 0/20 | 20/20 | 26.8 cm | fell | `tre_scratch_002077.mp4` |
+| tre_scratch | 2492 | 0/20 | 1/20 | 19/20 | 25.6 cm | 0.05 | `tre_scratch_002492.mp4` |
+| tre_from_ollie | 2874 | 1/20 | 1/20 | 20/20 | 25.6 cm | 0.18 | `tre_from_ollie_002874.mp4` |
+| tre_scratch | 2907 | 2/20 | 1/20 | 20/20 | 26.5 cm | 0.06 | `tre_scratch_002907.mp4` |
+| tre_from_ollie | 3285 | 2/20 | 2/20 | 20/20 | 24.0 cm | 0.04 | `tre_from_ollie_003285.mp4` |
+| tre_scratch | 3323 | 5/20 | 6/20 | 20/20 | 25.2 cm | 0.07 | `tre_scratch_003323.mp4` |
+| tre_from_ollie | 3696 | 1/20 | 2/20 | 20/20 | 24.3 cm | 0.48 | `tre_from_ollie_003696.mp4` |
+| tre_scratch | 3739 | 7/20 | 5/20 | 20/20 | 25.8 cm | 0.04 | `tre_scratch_003739.mp4` |
+| tre_from_ollie | 4106 | 9/20 | 9/20 | 20/20 | 24.2 cm | 0.08 | `tre_from_ollie_004106.mp4` |
+| tre_scratch | 4154 | 10/20 | 4/20 | 20/20 | 25.0 cm | 0.03 | `tre_scratch_004154.mp4` |
+| tre_scratch | 4570 | 8/20 | 6/20 | 20/20 | 24.5 cm | 0.03 | `tre_scratch_004570.mp4` |
+| tre_from_ollie | 4515 | 8/20 | 7/20 | 20/20 | 23.4 cm | 0.06 | `tre_from_ollie_004515.mp4` |
+| tre_from_ollie | 4925 | 16/20 | 13/20 | 20/20 | 23.5 cm | 0.04 | `tre_from_ollie_004925.mp4` |
+| tre_scratch | 4986 | 7/20 | 8/20 | 20/20 | 24.5 cm | 0.03 | `tre_scratch_004986.mp4` |
+| tre_from_ollie | 5336 | 12/20 | 9/20 | 20/20 | 23.8 cm | 0.05 | `tre_from_ollie_005336.mp4` |
+| tre_scratch | 5402 | 19/20 | 16/20 | 20/20 | 24.1 cm | 0.03 | `tre_scratch_005402.mp4` |
+| tre_from_ollie | 5746 | 15/20 | 14/20 | 20/20 | 22.4 cm | 0.05 | `tre_from_ollie_005746.mp4` |
+| tre_scratch | 5817 | 10/20 | 10/20 | 20/20 | 23.7 cm | 0.04 | `tre_scratch_005817.mp4` |
+| tre_from_ollie | 6156 | 11/20 | 14/20 | 20/20 | 24.0 cm | 0.07 | `tre_from_ollie_006156.mp4` |
+| tre_scratch | 6231 | 15/20 | 16/20 | 20/20 | 24.3 cm | 0.03 | `tre_scratch_006231.mp4` |
+| tre_from_ollie | 6564 | 11/20 | 16/20 | 20/20 | 24.1 cm | 0.05 | `tre_from_ollie_006564.mp4` |
+| tre_scratch | 6642 | 13/20 | 11/20 | 20/20 | 25.2 cm | 0.04 | `tre_scratch_006642.mp4` |
+| both ollie | 443 | 0/20 | 0/20 | 20/20 | 2.3 cm | fell | `both-ollie_000443.mp4` |
+| both tre flip | 443 | 8/20 | 11/20 | 20/20 | 24.8 cm | 0.06 | `both-tre-flip_000443.mp4` |
+| tre_from_ollie | 6974 | 19/20 | 18/20 | 20/20 | 23.1 cm | 0.03 | `tre_from_ollie_006974.mp4` |
+| tre_scratch | 7053 | 14/20 | 12/20 | 20/20 | 25.5 cm | 0.04 | `tre_scratch_007053.mp4` |
+| tre_scratch | 7461 | 15/20 | 16/20 | 20/20 | 24.8 cm | 0.04 | `tre_scratch_007461.mp4` |
+| both ollie | 1020 | 0/20 | 0/20 | 20/20 | 0.6 cm | fell | `both-ollie_001020.mp4` |
+| tre_from_ollie | 7381 | 17/20 | 19/20 | 20/20 | 24.1 cm | 0.03 | `tre_from_ollie_007381.mp4` |
+| both tre flip | 1020 | 12/20 | 10/20 | 20/20 | 24.6 cm | 0.04 | `both-tre-flip_001020.mp4` |
+| both ollie | 1603 | 4/20 | 3/20 | 20/20 | 13.2 cm | 0.06 | `both-ollie_001603.mp4` |
+| tre_from_ollie | 7790 | 12/20 | 20/20 | 20/20 | 24.3 cm | 0.03 | `tre_from_ollie_007790.mp4` |
+| both tre flip | 1603 | 12/20 | 12/20 | 20/20 | 24.6 cm | 0.05 | `both-tre-flip_001603.mp4` |
+| tre_scratch | 7871 | 16/20 | 16/20 | 20/20 | 25.1 cm | 0.07 | `tre_scratch_007871.mp4` |
+| both ollie | 2186 | 14/20 | 14/20 | 20/20 | 14.0 cm | 0.02 | `both-ollie_002186.mp4` |
+| tre_from_ollie | 8199 | 16/20 | 15/20 | 20/20 | 23.8 cm | 0.03 | `tre_from_ollie_008199.mp4` |
+| both tre flip | 2186 | 9/20 | 12/20 | 20/20 | 25.4 cm | 0.04 | `both-tre-flip_002186.mp4` |
+| tre_scratch | 8283 | 15/20 | 12/20 | 20/20 | 25.4 cm | 0.04 | `tre_scratch_008283.mp4` |
+| both ollie | 2778 | 18/20 | 15/20 | 20/20 | 13.7 cm | 0.02 | `both-ollie_002778.mp4` |
+| both tre flip | 2778 | 5/20 | 5/20 | 20/20 | 25.1 cm | 0.04 | `both-tre-flip_002778.mp4` |
+| tre_from_ollie | 8607 | 12/20 | 18/20 | 20/20 | 23.0 cm | 0.03 | `tre_from_ollie_008607.mp4` |
+| tre_scratch | 8695 | 18/20 | 17/20 | 20/20 | 25.3 cm | 0.04 | `tre_scratch_008695.mp4` |
+| tre_from_ollie | 8962 | 12/20 | 18/20 | 20/20 | 23.7 cm | 0.02 | `tre_from_ollie_008962.mp4` |
+| tre_scratch | 9054 | 10/20 | 9/20 | 20/20 | 25.4 cm | 0.05 | `tre_scratch_009054.mp4` |
+| both ollie | 3370 | 18/20 | 19/20 | 20/20 | 15.0 cm | 0.01 | `both-ollie_003370.mp4` |
+| both tre flip | 3370 | 5/20 | 6/20 | 20/20 | 25.3 cm | 0.05 | `both-tre-flip_003370.mp4` |
