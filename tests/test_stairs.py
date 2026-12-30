@@ -67,7 +67,9 @@ class ScorerTests(unittest.TestCase):
         self.assertEqual(score(self.down(), stairs=2), "hit the stairs")
 
     def test_popping_after_the_edge_fails(self):
-        self.more = {"x_m": lambda t, v: v + .3}
+        self.more = {"x_m": lambda t, v: v + .25}  # The nose is over the drop, but the rear wheels are still on the platform.
+        self.assertEqual(score(self.down(), stairs=2), "ollie")
+        self.more = {"x_m": lambda t, v: v + .34}
         self.assertEqual(score(self.down(), stairs=2), "popped after the edge")
 
 

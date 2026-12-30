@@ -10,6 +10,7 @@ CATCH_S, RIDE_AWAY_S, MIN_ROLL_M_S = .10, 2.5, .05
 LAPSE_S = .05  # After landing, a foot, the wheels or the rolling speed may lapse for less than this. A single physics step decides nothing.
 # Whole turns of the board (spin, flip) for a regular rider. Backside spin and kickflip are both negative.
 TURNS = {"ollie": (0, 0), "tre flip": (-2 * np.pi, -2 * np.pi)}
+REAR_AXLE = .199  # Metres from the middle of the board back to its rear wheels.
 SETUP_S, FREE_S = .30, .05  # Turns are counted from this long before takeoff. The board must be off both feet this long.
 
 
@@ -72,7 +73,7 @@ def turned(trace, a, b):
 def score(trace, trick="ollie", ride=RIDE_AWAY_S, stairs=0):
     """Return the trick's name or the first reason it was not one. `ride` is how long the rider must stay in control after landing.
 
-    With `stairs`, the pop must be on the platform, nothing may touch a step after that, and the landing is on the ground below."""
+    With `stairs`, the rear wheels must still be on the platform at the pop, nothing may touch a step after that, and the landing is on the ground below."""
     t = trace.time_s
     steady = lambda flag: debounce(flag, t, gap=LAPSE_S)
     if (trace.foot_ground | trace.body_ground).any():
@@ -94,7 +95,7 @@ def score(trace, trick="ollie", ride=RIDE_AWAY_S, stairs=0):
         return "rider left the board"
     if b >= len(t):
         return "never landed"
-    if stairs and (trace.stairs[a:].any() or trace.x_m[a] > 0):
+    if stairs and (trace.stairs[a:].any() or trace.x_m[a] > REAR_AXLE):
         return "hit the stairs" if trace.stairs[a:].any() else "popped after the edge"
     if trick == "ollie":
         if abs(trace.spin_rad[b] - trace.spin_rad[a]) > MAX_TURN or abs(trace.flip_rad[b] - trace.flip_rad[a]) > MAX_TURN:
