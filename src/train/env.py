@@ -91,7 +91,7 @@ class Env:
         done = over | (f1 >= r.last[f1])
         out = {"s": s, "n": n, "a": a, "before": before, "f": f, "f1": f1, "touch": touch, "reward": reward, "over": over, "done": done,
                "ok": ok & ~pushed, "age": self.age}  # Nothing the model sees explains a shove, so it must not learn from those steps.
-        self.why += (margins > 0).sum(0)
+        self.why[:margins.shape[-1]] += (margins > 0).sum(0)
         self._progress(n, touch, f1, over, done, ok)
         self.f, self.age, self.before = f1, self.age + 1, a
         self.reset(done)

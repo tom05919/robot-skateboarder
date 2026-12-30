@@ -18,7 +18,7 @@ if torch:
     from src.train.body import FRONT, REAR, TAIL, WHEEL, Body
     from src.train.ref import Ref, Refs, stairs
     from src.train.sim import NativeSim, WarpSim
-    from src.train.task import ROLL, STEP, Task
+    from src.train.task import CAUSES, ROLL, STEP, Task
 
 FLAT = [Path("runs/m3/ref/cue.npz"), Path("runs/m5/ref/tre_stand.npz")]
 CLIPS = [Path(f"runs/m6/ref/{t}_{n}.npz") for t in ("ollie", "tre_flip") for n in range(1, MOST + 1)]
@@ -142,6 +142,22 @@ class TrainingTests(unittest.TestCase):
                 # Well before the pop, the policy is told exactly what it is told on flat ground.
                 a, b = r.pop - 40, base.pop - 40
                 torch.testing.assert_close(r.goal[a], base.goal[b], atol=2e-2, rtol=0)
+
+    @unittest.skipUnless(all(p.exists() for p in CLIPS), "Write them with src.stair_clips")
+    def test_touching_a_step_ends_the_attempt(self):
+        hit = CAUSES.index("hit_step")
+        for path in CLIPS:
+            r = Ref(str(path), self.body, world=True)
+            task, f = Task(self.body, r), torch.arange(r.T)
+            with self.subTest(r.name):
+                self.assertLess(float(task.lost(r.S, r.on, f)[:, hit].max()), -1)  # Never by the target itself, not even while rolling up.
+                f = r.land - 4  # Falling past the last step, but 40 cm short of where it should be.
+                s = r.S.map(lambda x: x[f][None])
+                edge = (r.stairs - 1) * RUN
+                short = s._replace(bp=torch.tensor([[edge + .1, float(s.bp[0, 1]), RISE + .056]]), bR=torch.eye(3)[None])
+                self.assertGreater(float(task.lost(short, r.on[f][None], torch.tensor([f]))[0, hit]), 0)
+                clear = short._replace(bp=short.bp + torch.tensor([.4, 0, 0]))  # Tail past the edge.
+                self.assertLess(float(task.lost(clear, r.on[f][None], torch.tensor([f]))[0, hit]), -1)
 
     @unittest.skipUnless(all(p.exists() for p in CLIPS), "Write them with src.stair_clips")
     def test_a_little_early_is_not_lost_but_rolling_off_is(self):

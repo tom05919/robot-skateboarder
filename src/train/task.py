@@ -17,7 +17,7 @@ SMOOTH, QUICK = .5, .05  # Default cost of changing motor commands while riding,
 LOOSE = 4.  # Cost of each foot that is off the deck when it should be planted. Without it a foot may bounce after landing.
 STALL, ROLL = 20., .4  # Cost per m/s that the board is slower than ROLL once it has landed. A foot slapping down can stop it for an instant.
 # The cost stops growing at a standstill, so that ending the attempt never pays better.
-CAUSES = ("height", "tilt", "foot_strayed", "board_over", "no_pop", "no_air", "stepped_off", "body_down", "turned")  # In the order of Task.lost.
+CAUSES = ("height", "tilt", "foot_strayed", "board_over", "no_pop", "no_air", "stepped_off", "body_down", "turned", "hit_step")  # In the order of Task.lost.
 
 
 def sense(R, w, q, qd, before, q0):
@@ -47,6 +47,7 @@ class Task:
         t = torch.arange(ref.T, device=dev)
         self.riding = (t < ref.pops - 10) | (t > ref.lands + 10)
         self.landed = t > ref.lands
+        self.leaving = t > ref.pops + 4  # Even a late pop is off the platform by now.
         self.usual = torch.cat((torch.zeros(1, 29, device=dev), ref.act[1:] - ref.act[:-1]))
         self.usual[ref.firsts] = 0  # Nothing comes before a trick's first frame, not even the end of another trick.
         self.feature_dim = self.features(s).shape[-1]
@@ -146,7 +147,8 @@ class Task:
             (low - self.ref.misses[f]) / .01,                                          # Board left on the ground.
             (self.ref.clear[f] - self.body.heights(s).amin(-1) - self.ref.clear_misses[f]) / .01,  # Nose up, but no air under it.
             (touch[..., FOOT_GROUND] - .5) / .1, (touch[..., BODY_GROUND] - .5) / .1,
-            round_), -1)                                                          # Board turned about 50 degrees from its path.
+            round_,                                                               # Board turned about 50 degrees from its path.
+            *([torch.where(self.leaving[f], (.003 - self.body.over_steps(s)) / .004, -20.)] if self.body.stairs else [])), -1)  # Touched a step on the way down.
 
     def over(self, s, touch, f):
         return (self.lost(s, touch, f) > 0).any(-1)

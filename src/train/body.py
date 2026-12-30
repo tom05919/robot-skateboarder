@@ -183,6 +183,11 @@ class Body:
             wheels = wheels - height(s.bp[..., 0:1] + (self.wheels * ahead.unsqueeze(-2)).sum(-1), s.bp[..., 1:2])
         return torch.cat((kicks, wheels), -1)
 
+    def over_steps(self, s):
+        """Smallest gap to the stairs, counting only the parts of the board that have a step or the platform under them. 1 if none do."""
+        high, low = self.heights(s), self.heights(s, True)
+        return torch.where(high - low > .01, low, 1.).amin(-1)
+
     def ahead(self, s):
         """What the learned dynamics must know about the stairs: how many there are, where each edge is, and the height below."""
         x, y = s.bp[..., 0:1], s.bp[..., 1:2]

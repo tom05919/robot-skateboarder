@@ -19,8 +19,9 @@ from .stairs import LANE, MOST, RISE, RUN
 from .stand_up import exp, fade, level, log, matrix, quat
 
 G, FPS = 9.81, 50
-SPEED = {1: 1.9, 2: 2.3, 3: 2.7}  # Roll-in speed in m/s. Enough to clear the last step with some to spare.
-POP_AT = -.12                     # Where the middle of the board is at the pop. The platform ends at 0, and the tail strikes well before it.
+# Roll-in speed in m/s. The tail strike costs about 0.5 m/s, so at 1.9, 2.3 and 2.7 the board came down on the last step. Tested on 2026-12-30.
+SPEED = {1: 2.3, 2: 2.8, 3: 3.5}
+POP_AT = -.06                     # Where the middle of the board is at the pop. The platform ends at 0, and the rear wheels are 20 cm behind the middle.
 LEAD = 100                        # Frames of rolling and crouching kept before the pop.
 LOW = {1: .50, 2: .48, 3: .46}    # Pelvis height over the board at the bottom of the landing.
 

@@ -45,7 +45,7 @@ def flaws(r, t):
     ms = lambda k: air[1] + int(k * HZ / 1000)
     early, ride = slice(ms(40), ms(400)), slice(ms(20), ms(1100))
     return {"fell": np.isfinite(r["fell_at"]), "off_ms": 1000 / HZ * float((~t.front_foot[early]).sum() + (~t.rear_foot[early]).sum()),
-            "jolted": bool((t.vx_m_s[ride] < MIN_ROLL_M_S).any())}
+            "jolted": bool((t.vx_m_s[ride] < MIN_ROLL_M_S).any()), "stairs": bool(t.stairs[air[0]:].any())}
 
 
 def main():
@@ -73,13 +73,14 @@ def main():
                     results.append(r["result"])
                     flaw = flaws(r, a["trace"])
                     if flaw:
-                        rows.append(flaw | {"pay": reward[part.land - 1:part.land + 25].mean(), "result": r["result"]})
+                        rows.append(flaw | {"pay": reward[part.land - 1:part.land + 25].mean(), "way_down": reward[part.pop:part.land + 5].mean(), "result": r["result"]})
                 print(f"{part.name}, {path}: {dict(collections.Counter(results).most_common())}")
             up = [x for x in rows if not x["fell"]]
             if not up:
                 continue
             calm, rough = np.quantile([x["off_ms"] for x in up], [.33, .67])
-            good = [x["pay"] for x in up if x["off_ms"] <= calm and not x["jolted"]]
+            clean = [x for x in up if x["off_ms"] <= calm and not x["jolted"] and not x["stairs"]]
+            good = [x["pay"] for x in clean]
             print(f"  clean landings: {len(good)}, with feet off for at most {calm:.0f} ms between 40 and 400 ms after touchdown. How often they are paid more than")
             for name, group in (("falls", [x for x in rows if x["fell"]]), (f"feet off for over {rough:.0f} ms", [x for x in up if x["off_ms"] > rough]),
                                 ("board jolted to a stop", [x for x in up if x["jolted"]])):
@@ -88,6 +89,10 @@ def main():
                     continue
                 share = np.mean(np.array(good)[:, None] > np.array([x["pay"] for x in group])[None])
                 print(f"    {name:26} {share:4.0%} of the time ({len(group)}){'   <-- BLIND SPOT' if share < .6 else ''}")
+            hits = [x["way_down"] for x in rows if x["stairs"]]
+            if part.stairs and len(hits) >= 5 and len(clean) >= 5:  # Judged from the pop until just after landing, because that is when it happens.
+                share = np.mean(np.array([x["way_down"] for x in clean])[:, None] > np.array(hits)[None])
+                print(f"    {'touched a step':26} {share:4.0%} of the time ({len(hits)}){'   <-- BLIND SPOT' if share < .6 else ''}")
             print(f"  steps that pay less than ending the attempt: {cheap} of {steps}")
 
 
