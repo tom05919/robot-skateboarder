@@ -28,7 +28,7 @@ The last command downloads the G1 model (about 20 MB) from mjlab into `assets/g1
 | --- | --- |
 | `.venv/bin/mjpython -m src.skate` | **The demo.** Space cues the ollie, R starts over, S is slow motion, P shoves the rider. Use `python` instead of `mjpython` on Linux. The screen must be awake |
 | `.venv/bin/python -m src.skate --score 100` | Scores 100 normal and 100 disturbed attempts in about a minute |
-| `.venv/bin/python -m src.stair_clips runs/m3/ref/cue.npz runs/m5/ref/tre_stand.npz --out runs/m6/ref` | Turns the two flatground target motions into the same tricks down 1, 2 and 3 stairs |
+| `.venv/bin/python -m src.stair_clips runs/m3/ref/cue.npz runs/m5/ref/tre_wait.npz --out runs/m6/ref` | Turns the two flatground target motions into the same tricks down 1, 2 and 3 stairs |
 | `.venv/bin/python -m unittest tests.test_stairs` | Checks the stairs, their contacts, the scorer's extra rules and the six target motions. Half of it needs the training environment |
 | `.venv/bin/python -m unittest tests.test_board tests.test_ride tests.test_reference tests.test_skate` | Runs 30 tests in about 13 seconds |
 | `.venv/bin/python -m src.reference` | Rebuilds the G1 ollie reference from the two skaters' motion |

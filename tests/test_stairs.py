@@ -20,7 +20,7 @@ if torch:
     from src.train.sim import NativeSim, WarpSim
     from src.train.task import CAUSES, ROLL, STEP, Task
 
-FLAT = [Path("runs/m3/ref/cue.npz"), Path("runs/m5/ref/tre_stand.npz")]
+FLAT = [Path("runs/m3/ref/cue.npz"), Path("runs/m5/ref/tre_wait.npz")]
 CLIPS = [Path(f"runs/m6/ref/{t}_{n}.npz") for t in ("ollie", "tre_flip") for n in range(1, MOST + 1)]
 
 

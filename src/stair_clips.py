@@ -1,6 +1,6 @@
 """Turn a flatground target motion into the same trick down one, two or three stairs.
 
-  python -m src.stair_clips runs/m3/ref/cue.npz runs/m5/ref/tre_stand.npz --out runs/m6/ref
+  python -m src.stair_clips runs/m3/ref/cue.npz runs/m5/ref/tre_wait.npz --out runs/m6/ref
 
 Everything up to the flat landing is unchanged, except for a faster roll-in. From the top of the flight the board falls as gravity says, so
 the drop adds time in the air. The feet catch the board there, the legs reach for the ground, absorb the landing, and stand up.
@@ -22,7 +22,7 @@ G, FPS = 9.81, 50
 # Roll-in speed in m/s. The tail strike costs about 0.5 m/s, so at 1.9, 2.3 and 2.7 the board came down on the last step. Tested on 2026-12-30.
 SPEED = {1: 2.3, 2: 2.8, 3: 3.5}
 POP_AT = -.06                     # Where the middle of the board is at the pop. The platform ends at 0, and the rear wheels are 20 cm behind the middle.
-LEAD = 100                        # Frames of rolling and crouching kept before the pop.
+LEAD = 180                        # Most frames of rolling and crouching kept before the pop, so that waiting for the cue is practised too.
 LOW = {1: .50, 2: .48, 3: .46}    # Pelvis height over the board at the bottom of the landing.
 
 

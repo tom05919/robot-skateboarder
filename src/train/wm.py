@@ -12,6 +12,7 @@ from .task import OBS, STEP
 
 GAMMA, LAM, HORIZON, WINDOW = .99, .95, 32, 8
 CONTACT_LOSS = .1  # Weight of contact prediction next to a state error of one typical change.
+WAITING = 80  # Frames before the pop. Earlier than this the rider is only waiting for the cue.
 
 
 class Buffer:
@@ -74,8 +75,8 @@ class WorldTrainer:
         self.size = torch.rand(env.n, 1, device=dev) * .5 * .26 / env.body.alpha * (torch.arange(29, device=dev) < 15)
         self.sway = torch.zeros(env.n, 29, device=dev)
         self.count, self.updates, self.old = 0, 0, None
-        flat = [torch.full((p.T,), not p.stairs, device=dev) for p in getattr(self.ref, "parts", [self.ref])]
-        self.flat = torch.cat(flat).float()  # Which target frames are tricks on flat ground.
+        flat = [(torch.arange(p.T, device=dev) < p.pop - WAITING) | (not p.stairs) for p in getattr(self.ref, "parts", [self.ref])]
+        self.flat = torch.cat(flat).float()  # Target frames on flat ground, or waiting for the cue on the platform, which is the same thing.
         # Not `judge`. Its compiled gradient is NaN on the GPU (torch 2.9), though it is fine uncompiled.
         compiled = ("predict", "dream") if args.compile else []
         for name in ("predict", "dream", "judge", "view"):
