@@ -10,7 +10,7 @@ CATCH_S, RIDE_AWAY_S, MIN_ROLL_M_S = .10, 2.5, .05
 LAPSE_S = .05  # After landing, a foot, the wheels or the rolling speed may lapse for less than this. A single physics step decides nothing.
 # Whole turns of the board (spin, flip) for a regular rider. Backside spin and kickflip are both negative.
 TURNS = {"ollie": (0, 0), "tre flip": (-2 * np.pi, -2 * np.pi)}
-REAR_AXLE = .199  # Metres from the middle of the board back to its rear wheels.
+REAR_AXLE = .199  # Metres from the middle of the board back to its rear wheels. The owner approved the stairs rules on 2026-12-30.
 SETUP_S, FREE_S = .30, .05  # Turns are counted from this long before takeoff. The board must be off both feet this long.
 
 

@@ -167,7 +167,7 @@ On 2026-12-30 the owner asked for both tricks down one, two and three stairs, fr
 
 **How it is judged.** Rule 2, plus three things. The pop is measured from the platform, so rolling off is not a pop. The rear wheels must still be on the platform when the board leaves it. Nothing may touch a step after that.
 
-*A rule that changed.* The first version failed any pop where the middle of the board was past the edge. That is stricter than skating: the rear wheels are 20 cm behind the middle, and popping with the nose over the drop is normal. The target motion itself was only 45 ms from failing it. Scores of runs 28, 30 and 32 up to 03:27 use the old version, which failed about 1 in 10 attempts. **The owner has not reviewed these stairs rules yet.**
+*A rule that changed.* The first version failed any pop where the middle of the board was past the edge. That is stricter than skating: the rear wheels are 20 cm behind the middle, and popping with the nose over the drop is normal. The target motion itself was only 45 ms from failing it. Scores of runs 28, 30 and 32 up to 03:27 use the old version, which failed about 1 in 10 attempts. The owner approved the stairs rules, as they are now, on 2026-12-30.
 
 **Before any stairs training**, `sturdy` landed 7 of 10 ollies down one stair, only from the changed instructions. It landed nothing else.
 
