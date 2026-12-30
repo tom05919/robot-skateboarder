@@ -15,8 +15,10 @@ import numpy as np
 from .events import flight, score
 from .g1 import build
 from .ride import HZ, SUBSTEPS, trial
+from .stairs import RISE
 
 POLICY = "runs/m4/ollie_policy.npz"
+CUE_MISS = .06  # Metres. How far off the best spot a cue for the stairs may put the pop.
 
 
 class Skater:
@@ -27,12 +29,12 @@ class Skater:
         self.tricks = [str(t) for t in self.file.get("tricks", ["ollie"])]  # Older files hold one ollie and no names.
         self.choose(trick)
         z = self.z
-        self.model = m = build()
+        self.model = m = build(stairs=any(int(x) for k, x in self.file.items() if k.endswith(".stairs")))
         joints = np.array([m.actuator(i).trnid[0] for i in range(m.nu)])
         self.qadr, self.vadr = m.jnt_qposadr[joints], m.jnt_dofadr[joints]
         self.pelvis, self.board = m.body("g1_pelvis").id, m.body("board").id
         self.robot_q, self.robot_v = m.jnt_qposadr[m.body_jntadr[self.pelvis]], m.body_dofadr[self.pelvis]
-        self.board_v = m.joint("deck").dofadr[0]
+        self.board_q, self.board_v = m.joint("deck").qposadr[0], m.joint("deck").dofadr[0]
         self.enc = [(z[f"w.enc.{i}.weight"], z[f"w.enc.{i}.bias"]) for i in range(0, 20, 2) if f"w.enc.{i}.weight" in z]
         self.dec = [(z[f"w.dec.{i}.weight"], z[f"w.dec.{i}.bias"]) for i in range(0, 20, 2) if f"w.dec.{i}.weight" in z]
         self.noise, self.rng = noise, np.random.default_rng(0)
@@ -46,12 +48,25 @@ class Skater:
             raise ValueError(f"This policy knows {', '.join(self.tricks)}, not {trick}")
         self.trick = trick
         self.z = {k.removeprefix(f"{trick}."): x for k, x in self.file.items()}
+        self.base, self.stairs = trick.split(" down ")[0], int(self.z.get("stairs", 0))
 
     def reset(self, start=None, cue=None):
         """`cue` is the time in seconds to begin the trick. None waits for `self.cued`."""
         self.frame, self.history, self.cued, self.cue = int(self.z["wait"]), None, False, cue
         self.before = self.z["act"][0]
         self.first = (self.z["start_q"], self.z["start_v"]) if start is None else (self.z["starts_q"][start], self.z["starts_v"][start])
+
+    def back_up(self, seconds):
+        """Start this many seconds of rolling earlier."""
+        q, v = self.first[0].copy(), self.first[1]
+        q[[self.board_q, self.robot_q]] -= v[self.board_v] * seconds
+        self.first = q, v
+
+    def due(self, d, miss=0.0):
+        """Is this the moment to cue a trick down stairs? Whoever gives the cue watches the board roll toward the edge and calls it so that
+        the pop lands near the right spot. The policy only receives the cue. It is never told where it is, how fast it rolls, or about stairs."""
+        lead = (int(self.z["pop"]) - int(self.z["hold"])) / 50
+        return d.qpos[self.board_q] + d.qvel[self.board_v] * lead >= float(self.z["pop_x"]) + miss
 
     def start(self, d, speed=0.0):
         mj.mj_resetData(self.model, d)
@@ -95,7 +110,10 @@ def one(job):
     s, rng = Skater(path, float(disturbed), *trick), np.random.default_rng(5000 + i)
     s.rng = np.random.default_rng(9000 + i)
     wait = rng.uniform(0, 4)
-    s.reset(start=i, cue=wait)
+    s.reset(start=i, cue=None if s.stairs else wait)
+    miss, cued = rng.uniform(-CUE_MISS, CUE_MISS) if s.stairs else 0., [wait]
+    if s.stairs:
+        s.back_up(wait - int(s.z["hold"]) / 50)  # A recorded start rolls for that long before its own cue.
     push = None
     if disturbed:
         m = s.model  # Physics it was not told about, and one shove while waiting or riding away.
@@ -116,22 +134,26 @@ def one(job):
     def act(d):
         if .5 < d.time < wait:  # It should be standing still on the rolling board here, so any joint speed is shaking.
             speeds.append(d.qvel[s.vadr].copy())
+        if s.stairs and not s.cued and s.due(d, miss):
+            s.cued, cued[0] = True, d.time
         return s(d)
-    t = trial(s, act, 0., wait + (s.z["land"] - s.z["hold"]) / 50 + ride, push=push)
+    t = trial(s, act, 0., wait + (s.z["land"] - s.z["hold"]) / 50 + ride + .5 * bool(s.stairs), push=push)  # The cue may come a little late.
+    wait = cued[0]
     after = t[t.time_s > wait]
     fell = t.foot_ground | t.body_ground
     air = flight(after)
-    result = "fell before the cue" if fell[t.time_s <= wait].any() else score(after, s.trick)
-    return result, bool(fell.any()), 0. if air is None else float(after.gap_m[slice(*air)].max(initial=0)), 0. if air is None else (air[1] - air[0]) / HZ, float(wait), \
+    result = "fell before the cue" if fell[t.time_s <= wait].any() else score(after, s.base, stairs=s.stairs)
+    return result, bool(fell.any()), 0. if air is None else max(0., float(after.gap_m[slice(*air)].max(initial=0)) - s.stairs * RISE), 0. if air is None else (air[1] - air[0]) / HZ, float(wait), \
         float(np.sqrt(np.mean(np.square(speeds)))) if len(speeds) >= 25 else np.nan
 
 
 def judge(path, n, disturbed, first, trick="ollie", workers=6):
     with ProcessPoolExecutor(workers) as pool:
         rows = list(pool.map(one, [(path, first + i, disturbed, trick) for i in range(n)]))
-    wins = sum(r[0] == trick for r in rows)
-    both = sum(r[0] == trick and not r[1] for r in rows)
-    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} {trick}s landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
+    base = trick.split(" down ")[0]
+    wins = sum(r[0] == base for r in rows)
+    both = sum(r[0] == base and not r[1] for r in rows)
+    print(f"{'Disturbed' if disturbed else 'Normal'} starts: {wins} / {n} {base}s{trick.removeprefix(base)}{" stairs" if trick != base else ""} landed and ridden away. {both} / {n} were also still riding 5 s after landing.")
     print("  " + ", ".join(f"{c} {k}" for k, c in collections.Counter(r[0] for r in rows).most_common()))
     print(f"  median clearance {100 * np.median([r[2] for r in rows]):.1f} cm, median airtime {1000 * np.median([r[3] for r in rows]):.0f} ms, waits from 0 to 4 s before the cue")
     print(f"  median shake {np.nanmedian([r[5] for r in rows]):.2f} rad/s of joint speed while waiting for the cue")
@@ -139,12 +161,12 @@ def judge(path, n, disturbed, first, trick="ollie", workers=6):
 
 def play(path):
     import mujoco.viewer
-    s, state = Skater(path), {"slow": False, "reset": False, "push": 0}
+    s, state = Skater(path), {"slow": False, "reset": False, "push": 0, "armed": False}
     print(f"This policy knows: {', '.join(s.tricks)}. Set up for the {s.trick}.")
 
     def key(code):
-        if code == 32:
-            s.cued = True
+        if code == 32:  # Down stairs the cue is held until the right moment.
+            s.cued, state["armed"] = not s.stairs, True
         elif code == 84 and len(s.tricks) > 1:  # Each trick starts from its own stance, so this starts over.
             s.choose(s.tricks[(s.tricks.index(s.trick) + 1) % len(s.tricks)])
             print(f"Set up for the {s.trick}.")
@@ -163,8 +185,11 @@ def play(path):
         while view.is_running():
             if state["reset"]:
                 s.reset()
+                s.back_up(1.5 if s.stairs else 0)
                 s.start(d)
-                state["reset"] = False
+                state["reset"] = state["armed"] = False
+            if s.stairs and state["armed"] and s.due(d):
+                s.cued = True
             d.ctrl[:] = s(d)
             d.xfrc_applied[torso, 1] = 40 if state["push"] else 0
             state["push"] = max(0, state["push"] - 1)

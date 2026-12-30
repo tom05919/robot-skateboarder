@@ -32,7 +32,7 @@ def main():
         wait, hold = 2, 2
         while abs(goal[hold + 1] - goal[wait]).max() < 1e-3:
             hold += 1
-        one = dict(goal=goal, act=ref.act.numpy(), wait=wait, hold=hold, pop=ref.pop, land=ref.land, start_q=q, start_v=v,
+        one = dict(goal=goal, act=ref.act.numpy(), wait=wait, hold=hold, pop=ref.pop, land=ref.land, pop_x=float(ref.S.bp[ref.pop, 0]), start_q=q, start_v=v,
                    starts_q=np.array([s[0] for s in starts]), starts_v=np.array([s[1] for s in starts]))
         data |= {f"{ref.name}.{k}": x for k, x in one.items()} | {f"{ref.name}.stairs": ref.stairs}
         tricks.append(ref.name)
