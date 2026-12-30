@@ -23,6 +23,7 @@ STORE = Path("runs/progress")  # Clips and numbers. Not in Git.
 LOG, MARK = Path("TRAINING_LOG.md"), "<!-- Written by src.train.record. Do not edit below. -->"
 SEED = 7000  # Every policy faces the same starts.
 SIZE = (640, 360)
+RULE = 2  # Which version of the scorer judged a row. The first one watched for 1 s and failed on single instants.
 
 
 def film(path, q, lines):
@@ -81,7 +82,7 @@ def one(path, run, file, attempts, pool, trick):
     rows = list(pool.map(job, [(str(path), SEED + i, trick) for i in range(attempts)]))
     results, shakes = [r for r, _ in rows], [r["shake"] for r, _ in rows if r["shake"] is not None]
     board = np.array(file["ref"]["board_pos"])[:, 2]
-    row = {"run": run, "iteration": int(file["iteration"]), "minutes": round(float(file["minutes"]), 1), "algo": file["algo"], "attempts": attempts,
+    row = {"run": run, "iteration": int(file["iteration"]), "rule": RULE, "minutes": round(float(file["minutes"]), 1), "algo": file["algo"], "attempts": attempts,
            "landed": sum(r["won"] for r in results), "still_up": sum(r["fell_at"] == np.inf for r in results),
            "strikes": sum(bool(r["strike"]) for r in results), "clearance_cm": round(100 * float(np.median([r["clearance"] for r in results])), 1),
            "airtime_ms": round(1000 * float(np.median([r["airtime"] for r in results]))), "target_rise_cm": round(100 * float(board.max() - board[0]), 1),
@@ -98,10 +99,10 @@ def one(path, run, file, attempts, pool, trick):
 
 def table():
     rows = {(r["run"], r["iteration"]): r for r in map(json.loads, open(STORE / "checkpoints.jsonl"))}  # A rescored policy replaces its old row.
-    out = ["| Run | Iteration | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |", "| --- | --- | --- | --- | --- | --- | --- | --- |"]
+    out = ["| Run | Iteration | Rule | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows.values():
         n, shake = r["attempts"], "fell" if r["shake_rad_s"] is None else f"{r['shake_rad_s']:.2f}"
-        out.append(f"| {r['run']} | {r['iteration']} | {r['landed']}/{n} | {r['still_up']}/{n} | {r['strikes']}/{n} | {r['clearance_cm']} cm | {shake} | `{r['clip']}` |")
+        out.append(f"| {r['run']} | {r['iteration']} | {r.get('rule', 1)} | {r['landed']}/{n} | {r['still_up']}/{n} | {r['strikes']}/{n} | {r['clearance_cm']} cm | {shake} | `{r['clip']}` |")
     text = LOG.read_text()
     LOG.write_text(text[:text.index(MARK)] + MARK + "\n\n" + "\n".join(out) + "\n")
 

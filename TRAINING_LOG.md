@@ -42,7 +42,7 @@ Times are on the Mac's clock, 2026-12-29. "Mac" means its processor with 64 to 9
 | 24 | `steady_skips` | 21:49 | Adroit | up to 115 min | From the end of run 22, same settings. Training now feels short foot skips | Still running. After 31 minutes ollies recovered from 11 to 20 of 20, but tre flips stayed at 2 to 7 of 20 |
 | 25 | `clean_landing` | after run 23 | Adroit | up to 115 min | From the end of run 23. Both feet are now asked to stay down from the moment they land, and a board that nearly stops after landing costs reward | Waiting for run 23 |
 
-**Read the scores in rows 19 to 24 with care.** An audit on 2026-12-29 found that the scorer is too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
+**Read the scores in rows 19 to 24 with care.** They use the old scorer, rule 1. An audit on 2026-12-29 found it too strict at two instants and too lenient afterwards. See [Is the judging sound?](#is-the-judging-sound) Much of the swing between saves comes from that, and runs 22 and 24 are better than their scores suggest.
 
 **Foot skips.** The scorer checks both feet at one instant, 0.1 s after touchdown. In runs 21 and 22 a foot often left the deck for only 6 to 10 ms around then. Training marked a foot as planted if it touched at any moment in a 20 ms step, so it could not see these skips and never paid for them. It now uses the share of the step that each foot is on the board. The scoring rule has not changed. About half of the missed catches checked were gaps under 5 ms, which the scorer ignores everywhere except at that instant.
 
@@ -54,7 +54,7 @@ The owner approved the tre flip motion on 2026-12-29 before run 19 started. It i
 
 The owner asked for this check on 2026-12-29. It covers 270 recorded attempts by eight saved policies, of which 180 were tre flips. `python -m src.train.audit policy.pt ...` repeats the reward part.
 
-**The scorer. Nothing here has changed yet. The rule change waits for the owner.**
+**The scorer.** The owner approved the proposed rule on 2026-12-29, and it now judges everything. In the table of saved policies, rule 1 is the old scorer and rule 2 the new one.
 
 | Check | Finding |
 | --- | --- |
@@ -64,11 +64,11 @@ The owner asked for this check on 2026-12-29. It covers 270 recorded attempts by
 | Falling later | Too lenient. It stops looking 1.1 s after touchdown. Ten landings that passed the first second fell between 1.3 and 2.8 s |
 | Holding the board | Not checked. A knee or hand on the board would pass. No recorded landing did it |
 
-Halving the physics step changed the best policy from 25 to 17 of 30 under the current rule, and every new miss was one of the two strict checks. Under the proposed rule it landed 29 and 30.
+Halving the physics step changed the best policy from 25 to 17 of 30 under rule 1, and every new miss was one of the two strict checks. Under rule 2 it landed 29 and 30.
 
-The proposed rule forgives any lapse under 50 ms, watches for 2.5 s instead of 1 s, and fails a landing that holds the board. Landed out of 30:
+Rule 2 forgives any lapse under 50 ms, watches for 2.5 s instead of 1 s, and fails a landing that holds the board. Landed out of 30:
 
-| Policy | Now | Proposed |
+| Policy | Rule 1 | Rule 2 |
 | --- | --- | --- |
 | `both` 6,364, tre flip | 21 | 13 |
 | `both` 7,563, tre flip | 10 | 25 |
@@ -89,7 +89,15 @@ The proposed rule forgives any lapse under 50 ms, watches for 2.5 s instead of 1
 - **Falls and wrong rotations were always paid correctly.**
 - **The learned model imagines reward correctly.** Over 16 steps around landing, imagined and real reward correlate at 0.94 or better.
 - **A test was checking a broken motion.** The planned tre flip is a blind replay and does not land in MuJoCo 3.11, which training uses. The file that training copies was made in 4.2 and is correct. The tests now use that file, and `src.tre_plan` refuses to write a plan that does not land.
-- **The two MuJoCo versions differ slightly.** Under the proposed rule the best policy lands 29 of 30 in the scoring version and 25 of 30 in the training version.
+- **The two MuJoCo versions differ slightly.** Under rule 2 the best policy lands 29 of 30 in the scoring version and 25 of 30 in the training version.
+
+### Standing up after the tre flip
+
+The owner asked for more stable landings on 2026-12-29. The main cause was the copied motion, not the reward. The search that found it only had to survive one second, so after landing it sinks into a deep backward lean, with the knees bent 50 degrees more than the riding stance and the torso leaning 27 degrees, and holds that.
+
+The new version is the same until both feet are flat, 0.14 s after touchdown. Then it fades over one second into the riding stance that the ollie uses. The feet stay within 10 mm of where they landed, the hips go from 20 degrees of tilt to upright, and the hardest-working joint needs 13% of its strength to hold the last pose instead of 20%. `python -m src.tre_plan --out runs/m5/ref/tre_stand.npz` writes it.
+
+The best policy so far falls in 29 of 30 attempts if it is simply given this new target, because it never trained on it. Whether it can be learned is not known yet.
 
 ## Tre flip, before any training
 
@@ -141,312 +149,320 @@ Scored on 10 fixed starts each (20 for runs 17 and 18), with no disturbances. Th
 
 <!-- Written by src.train.record. Do not edit below. -->
 
-| Run | Iteration | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| straight | 385 | 10/10 | 10/10 | 10/10 | 19.0 cm | 0.74 | `straight_000385.mp4` |
-| straight | 3038 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.51 | `straight_003038.mp4` |
-| cue | 2282 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.62 | `cue_002282.mp4` |
-| full_a | 1157 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.68 | `full_a_001157.mp4` |
-| small_easy | 472 | 5/10 | 5/10 | 10/10 | 9.3 cm | 0.90 | `small_easy_000472.mp4` |
-| mac_long | 1 | 6/10 | 3/10 | 10/10 | 12.4 cm | 2.96 | `mac_long_000001.mp4` |
-| mac_long | 36 | 0/10 | 0/10 | 10/10 | 10.3 cm | fell | `mac_long_000036.mp4` |
-| mac_long | 65 | 0/10 | 0/10 | 10/10 | 9.4 cm | fell | `mac_long_000065.mp4` |
-| mac_long | 95 | 0/10 | 0/10 | 10/10 | 7.8 cm | fell | `mac_long_000095.mp4` |
-| mac_long | 125 | 2/10 | 0/10 | 10/10 | 11.4 cm | fell | `mac_long_000125.mp4` |
-| mac_long | 156 | 1/10 | 0/10 | 10/10 | 13.6 cm | fell | `mac_long_000156.mp4` |
-| mac_long | 185 | 6/10 | 3/10 | 10/10 | 12.8 cm | 0.16 | `mac_long_000185.mp4` |
-| ollie3 | 88 | 8/10 | 5/10 | 10/10 | 11.4 cm | 0.28 | `ollie3_000088.mp4` |
-| ollie3 | 160 | 7/10 | 5/10 | 10/10 | 8.6 cm | 1.41 | `ollie3_000160.mp4` |
-| ollie3 | 193 | 7/10 | 3/10 | 10/10 | 11.1 cm | 0.75 | `ollie3_000193.mp4` |
-| ollie2 | 85 | 0/10 | 0/10 | 8/10 | 11.3 cm | fell | `ollie2_000085.mp4` |
-| ollie2 | 118 | 1/10 | 0/10 | 10/10 | 9.9 cm | fell | `ollie2_000118.mp4` |
-| ollie1 | 97 | 0/10 | 0/10 | 3/10 | 0.1 cm | fell | `ollie1_000097.mp4` |
-| ollie1 | 161 | 0/10 | 2/10 | 9/10 | 0.4 cm | 0.36 | `ollie1_000161.mp4` |
-| ollie1 | 230 | 0/10 | 0/10 | 7/10 | 1.1 cm | fell | `ollie1_000230.mp4` |
-| ollie1 | 298 | 0/10 | 4/10 | 6/10 | 0.4 cm | 0.55 | `ollie1_000298.mp4` |
-| ollie1 | 311 | 0/10 | 5/10 | 7/10 | 0.3 cm | 1.66 | `ollie1_000311.mp4` |
-| big_easy | 201 | 0/10 | 0/10 | 2/10 | 0.3 cm | fell | `big_easy_000201.mp4` |
-| ride2 | 130 | 0/10 | 10/10 | 0/10 | 0.0 cm | 0.16 | `ride2_000130.mp4` |
-| ride2 | 222 | 0/10 | 10/10 | 0/10 | 0.0 cm | 0.27 | `ride2_000222.mp4` |
-| ride2 | 319 | 0/10 | 5/10 | 0/10 | 0.0 cm | 0.83 | `ride2_000319.mp4` |
-| ride2 | 363 | 0/10 | 4/10 | 0/10 | 0.1 cm | 0.90 | `ride2_000363.mp4` |
-| ride_wm | 138 | 0/10 | 0/10 | 0/10 | 0.0 cm | fell | `ride_wm_000138.mp4` |
-| ride_wm | 237 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `ride_wm_000237.mp4` |
-| ride_ppo | 86 | 0/10 | 0/10 | 0/10 | 0.0 cm | fell | `ride_ppo_000086.mp4` |
-| ride_ppo | 167 | 0/10 | 1/10 | 1/10 | 0.0 cm | 0.08 | `ride_ppo_000167.mp4` |
-| ride_ppo | 218 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `ride_ppo_000218.mp4` |
-| cue | 199 | 10/10 | 10/10 | 10/10 | 18.3 cm | 0.90 | `cue_000199.mp4` |
-| cue | 412 | 6/10 | 10/10 | 10/10 | 17.2 cm | 0.91 | `cue_000412.mp4` |
-| cue | 624 | 9/10 | 10/10 | 10/10 | 18.5 cm | 0.62 | `cue_000624.mp4` |
-| cue | 834 | 3/10 | 10/10 | 10/10 | 18.4 cm | 0.79 | `cue_000834.mp4` |
-| cue | 1047 | 8/10 | 10/10 | 10/10 | 17.3 cm | 0.80 | `cue_001047.mp4` |
-| cue | 1256 | 9/10 | 10/10 | 10/10 | 17.9 cm | 1.00 | `cue_001256.mp4` |
-| cue | 1461 | 10/10 | 10/10 | 10/10 | 17.3 cm | 0.88 | `cue_001461.mp4` |
-| cue | 1666 | 10/10 | 10/10 | 10/10 | 17.5 cm | 0.80 | `cue_001666.mp4` |
-| cue | 1872 | 10/10 | 10/10 | 10/10 | 18.1 cm | 0.76 | `cue_001872.mp4` |
-| calm_05 | 2634 | 0/10 | 3/10 | 10/10 | 14.8 cm | 2.12 | `calm_05_002634.mp4` |
-| cue | 2078 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.74 | `cue_002078.mp4` |
-| calm_20 | 2634 | 10/10 | 10/10 | 10/10 | 18.4 cm | 0.29 | `calm_20_002634.mp4` |
-| cue | 2540 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.54 | `cue_002540.mp4` |
-| cue | 2560 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.54 | `cue_002560.mp4` |
-| full_a | 259 | 0/10 | 1/10 | 10/10 | 18.0 cm | 0.08 | `full_a_000259.mp4` |
-| full_a | 480 | 8/10 | 7/10 | 10/10 | 20.9 cm | 1.20 | `full_a_000480.mp4` |
-| full_a | 712 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.01 | `full_a_000712.mp4` |
-| full_a | 946 | 10/10 | 10/10 | 10/10 | 18.5 cm | 0.67 | `full_a_000946.mp4` |
-| full_a | 1315 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.68 | `full_a_001315.mp4` |
-| small_easy | 195 | 2/10 | 2/10 | 10/10 | 14.3 cm | 1.00 | `small_easy_000195.mp4` |
-| small_easy | 241 | 4/10 | 5/10 | 10/10 | 13.2 cm | 0.97 | `small_easy_000241.mp4` |
-| small_easy | 689 | 8/10 | 10/10 | 10/10 | 11.8 cm | 0.70 | `small_easy_000689.mp4` |
-| small_easy | 769 | 10/10 | 10/10 | 10/10 | 11.8 cm | 0.50 | `small_easy_000769.mp4` |
-| calm_20 | 2870 | 10/10 | 10/10 | 10/10 | 18.9 cm | 0.00 | `calm_20_002870.mp4` |
-| straight | 174 | 10/10 | 10/10 | 10/10 | 20.2 cm | 0.44 | `straight_000174.mp4` |
-| straight | 608 | 10/10 | 10/10 | 10/10 | 18.8 cm | 0.91 | `straight_000608.mp4` |
-| straight | 843 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.95 | `straight_000843.mp4` |
-| straight | 1056 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.77 | `straight_001056.mp4` |
-| straight | 1270 | 7/10 | 10/10 | 10/10 | 18.2 cm | 0.77 | `straight_001270.mp4` |
-| straight | 1479 | 7/10 | 10/10 | 10/10 | 18.3 cm | 0.78 | `straight_001479.mp4` |
-| straight | 1687 | 8/10 | 10/10 | 10/10 | 18.0 cm | 0.68 | `straight_001687.mp4` |
-| straight | 1893 | 9/10 | 10/10 | 10/10 | 18.0 cm | 0.60 | `straight_001893.mp4` |
-| straight | 2098 | 9/10 | 10/10 | 10/10 | 17.9 cm | 0.60 | `straight_002098.mp4` |
-| calm_05b | 2632 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.42 | `calm_05b_002632.mp4` |
-| straight | 2298 | 9/10 | 10/10 | 10/10 | 18.3 cm | 0.55 | `straight_002298.mp4` |
-| straight | 2497 | 5/10 | 10/10 | 10/10 | 17.8 cm | 0.52 | `straight_002497.mp4` |
-| straight | 2695 | 5/10 | 10/10 | 10/10 | 17.8 cm | 0.51 | `straight_002695.mp4` |
-| straight | 2893 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.51 | `straight_002893.mp4` |
-| big_easy | 437 | 0/10 | 0/10 | 1/10 | 0.2 cm | fell | `big_easy_000437.mp4` |
-| calm_20 | 3107 | 10/10 | 10/10 | 10/10 | 18.4 cm | 0.00 | `calm_20_003107.mp4` |
-| big_easy | 569 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `big_easy_000569.mp4` |
-| big_easy | 740 | 0/10 | 0/10 | 0/10 | 0.2 cm | fell | `big_easy_000740.mp4` |
-| calm_05b | 2868 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.30 | `calm_05b_002868.mp4` |
-| calm_20 | 3344 | 7/10 | 10/10 | 10/10 | 18.3 cm | 0.00 | `calm_20_003344.mp4` |
-| calm_05b | 3101 | 10/10 | 10/10 | 10/10 | 17.6 cm | 0.29 | `calm_05b_003101.mp4` |
-| calm_20 | 3581 | 5/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_20_003581.mp4` |
-| calm_05b | 3333 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.29 | `calm_05b_003333.mp4` |
-| calm_20 | 3816 | 3/10 | 10/10 | 10/10 | 18.1 cm | 0.00 | `calm_20_003816.mp4` |
-| calm_05b | 3563 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.36 | `calm_05b_003563.mp4` |
-| calm_20 | 4053 | 0/10 | 10/10 | 10/10 | 17.8 cm | 0.00 | `calm_20_004053.mp4` |
-| calm_05b | 3792 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.36 | `calm_05b_003792.mp4` |
-| calm_20 | 4288 | 0/10 | 10/10 | 10/10 | 18.1 cm | 0.01 | `calm_20_004288.mp4` |
-| calm_05b | 4020 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.23 | `calm_05b_004020.mp4` |
-| calm_20 | 4524 | 1/10 | 10/10 | 10/10 | 17.7 cm | 0.01 | `calm_20_004524.mp4` |
-| calm_05b | 4247 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.00 | `calm_05b_004247.mp4` |
-| calm_20 | 4759 | 1/10 | 10/10 | 10/10 | 17.6 cm | 0.00 | `calm_20_004759.mp4` |
-| calm_05b | 4474 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.00 | `calm_05b_004474.mp4` |
-| calm_20 | 4995 | 2/10 | 10/10 | 10/10 | 17.6 cm | 0.01 | `calm_20_004995.mp4` |
-| calm_05b | 4701 | 8/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_004701.mp4` |
-| calm_20 | 5232 | 3/10 | 10/10 | 10/10 | 17.7 cm | 0.00 | `calm_20_005232.mp4` |
-| calm_05b | 4928 | 8/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_05b_004928.mp4` |
-| calm_20 | 5468 | 3/10 | 10/10 | 10/10 | 17.5 cm | 0.00 | `calm_20_005468.mp4` |
-| calm_20 | 5492 | 4/10 | 10/10 | 10/10 | 17.5 cm | 0.00 | `calm_20_005492.mp4` |
-| calm_05b | 5154 | 7/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_05b_005154.mp4` |
-| calm_05b | 5382 | 9/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_005382.mp4` |
-| calm_05b | 5404 | 8/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_005404.mp4` |
-| plant_a | 5493 | 4/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_a_005493.mp4` |
-| plant_b | 2561 | 20/20 | 20/20 | 20/20 | 17.9 cm | 0.54 | `plant_b_002561.mp4` |
-| plant_a | 5648 | 9/20 | 20/20 | 20/20 | 18.5 cm | 0.01 | `plant_a_005648.mp4` |
-| plant_b | 2718 | 20/20 | 20/20 | 20/20 | 19.1 cm | 0.00 | `plant_b_002718.mp4` |
-| plant_a | 5800 | 5/20 | 20/20 | 20/20 | 18.1 cm | 0.01 | `plant_a_005800.mp4` |
-| plant_b | 2874 | 20/20 | 20/20 | 20/20 | 18.6 cm | 0.00 | `plant_b_002874.mp4` |
-| plant_a | 5953 | 4/20 | 20/20 | 20/20 | 18.0 cm | 0.00 | `plant_a_005953.mp4` |
-| plant_b | 3031 | 20/20 | 20/20 | 20/20 | 18.1 cm | 0.00 | `plant_b_003031.mp4` |
-| plant_a | 6105 | 5/20 | 20/20 | 20/20 | 17.9 cm | 0.01 | `plant_a_006105.mp4` |
-| plant_b | 3186 | 18/20 | 20/20 | 20/20 | 17.8 cm | 0.00 | `plant_b_003186.mp4` |
-| plant_b | 3341 | 20/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_b_003341.mp4` |
-| plant_a | 6257 | 4/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_006257.mp4` |
-| plant_a | 6410 | 8/20 | 20/20 | 20/20 | 17.9 cm | 0.01 | `plant_a_006410.mp4` |
-| plant_b | 3495 | 18/20 | 20/20 | 20/20 | 17.6 cm | 0.00 | `plant_b_003495.mp4` |
-| plant_a | 6563 | 5/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_006563.mp4` |
-| plant_b | 3649 | 16/20 | 20/20 | 20/20 | 18.2 cm | 0.00 | `plant_b_003649.mp4` |
-| plant_a | 6717 | 3/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_006717.mp4` |
-| plant_b | 3804 | 10/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_b_003804.mp4` |
-| plant_a | 6870 | 7/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_a_006870.mp4` |
-| plant_b | 3960 | 11/20 | 20/20 | 20/20 | 17.6 cm | 0.00 | `plant_b_003960.mp4` |
-| plant_a | 7022 | 9/20 | 20/20 | 20/20 | 17.9 cm | 0.00 | `plant_a_007022.mp4` |
-| plant_b | 4115 | 12/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_b_004115.mp4` |
-| plant_a | 7174 | 3/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_a_007174.mp4` |
-| plant_b | 4269 | 12/20 | 20/20 | 20/20 | 17.4 cm | 0.01 | `plant_b_004269.mp4` |
-| plant_a | 7327 | 1/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007327.mp4` |
-| plant_b | 4424 | 14/20 | 20/20 | 20/20 | 17.4 cm | 0.00 | `plant_b_004424.mp4` |
-| plant_b | 4580 | 15/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004580.mp4` |
-| plant_a | 7479 | 4/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007479.mp4` |
-| plant_a | 7567 | 5/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_007567.mp4` |
-| plant_b | 4674 | 9/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004674.mp4` |
-| tre_scratch | 586 | 0/10 | 0/10 | 4/10 | 0.1 cm | fell | `tre_scratch_000586.mp4` |
-| tre_from_ollie | 581 | 0/10 | 0/10 | 2/10 | 0.4 cm | fell | `tre_from_ollie_000581.mp4` |
-| tre_scratch | 983 | 0/10 | 0/10 | 8/10 | 14.0 cm | fell | `tre_scratch_000983.mp4` |
-| tre_from_ollie | 986 | 0/10 | 0/10 | 10/10 | 22.0 cm | fell | `tre_from_ollie_000986.mp4` |
-| tre_scratch | 1392 | 0/10 | 0/10 | 10/10 | 21.7 cm | fell | `tre_scratch_001392.mp4` |
-| tre_scratch | 1416 | 0/10 | 0/10 | 10/10 | 21.6 cm | fell | `tre_scratch_001416.mp4` |
-| tre_from_ollie | 1403 | 0/10 | 0/10 | 10/10 | 25.8 cm | fell | `tre_from_ollie_001403.mp4` |
-| tre_scratch | 1660 | 0/10 | 0/10 | 10/10 | 27.0 cm | fell | `tre_scratch_001660.mp4` |
-| tre_from_ollie | 1644 | 0/10 | 0/10 | 10/10 | 24.1 cm | fell | `tre_from_ollie_001644.mp4` |
-| tre_from_ollie | 2054 | 0/20 | 0/20 | 19/20 | 24.8 cm | fell | `tre_from_ollie_002054.mp4` |
-| tre_from_ollie | 2463 | 1/20 | 0/20 | 20/20 | 24.3 cm | fell | `tre_from_ollie_002463.mp4` |
-| tre_scratch | 2077 | 0/20 | 0/20 | 20/20 | 26.8 cm | fell | `tre_scratch_002077.mp4` |
-| tre_scratch | 2492 | 0/20 | 1/20 | 19/20 | 25.6 cm | 0.05 | `tre_scratch_002492.mp4` |
-| tre_from_ollie | 2874 | 1/20 | 1/20 | 20/20 | 25.6 cm | 0.18 | `tre_from_ollie_002874.mp4` |
-| tre_scratch | 2907 | 2/20 | 1/20 | 20/20 | 26.5 cm | 0.06 | `tre_scratch_002907.mp4` |
-| tre_from_ollie | 3285 | 2/20 | 2/20 | 20/20 | 24.0 cm | 0.04 | `tre_from_ollie_003285.mp4` |
-| tre_scratch | 3323 | 5/20 | 6/20 | 20/20 | 25.2 cm | 0.07 | `tre_scratch_003323.mp4` |
-| tre_from_ollie | 3696 | 1/20 | 2/20 | 20/20 | 24.3 cm | 0.48 | `tre_from_ollie_003696.mp4` |
-| tre_scratch | 3739 | 7/20 | 5/20 | 20/20 | 25.8 cm | 0.04 | `tre_scratch_003739.mp4` |
-| tre_from_ollie | 4106 | 9/20 | 9/20 | 20/20 | 24.2 cm | 0.08 | `tre_from_ollie_004106.mp4` |
-| tre_scratch | 4154 | 10/20 | 4/20 | 20/20 | 25.0 cm | 0.03 | `tre_scratch_004154.mp4` |
-| tre_scratch | 4570 | 8/20 | 6/20 | 20/20 | 24.5 cm | 0.03 | `tre_scratch_004570.mp4` |
-| tre_from_ollie | 4515 | 8/20 | 7/20 | 20/20 | 23.4 cm | 0.06 | `tre_from_ollie_004515.mp4` |
-| tre_from_ollie | 4925 | 16/20 | 13/20 | 20/20 | 23.5 cm | 0.04 | `tre_from_ollie_004925.mp4` |
-| tre_scratch | 4986 | 7/20 | 8/20 | 20/20 | 24.5 cm | 0.03 | `tre_scratch_004986.mp4` |
-| tre_from_ollie | 5336 | 12/20 | 9/20 | 20/20 | 23.8 cm | 0.05 | `tre_from_ollie_005336.mp4` |
-| tre_scratch | 5402 | 19/20 | 16/20 | 20/20 | 24.1 cm | 0.03 | `tre_scratch_005402.mp4` |
-| tre_from_ollie | 5746 | 15/20 | 14/20 | 20/20 | 22.4 cm | 0.05 | `tre_from_ollie_005746.mp4` |
-| tre_scratch | 5817 | 10/20 | 10/20 | 20/20 | 23.7 cm | 0.04 | `tre_scratch_005817.mp4` |
-| tre_from_ollie | 6156 | 11/20 | 14/20 | 20/20 | 24.0 cm | 0.07 | `tre_from_ollie_006156.mp4` |
-| tre_scratch | 6231 | 15/20 | 16/20 | 20/20 | 24.3 cm | 0.03 | `tre_scratch_006231.mp4` |
-| tre_from_ollie | 6564 | 11/20 | 16/20 | 20/20 | 24.1 cm | 0.05 | `tre_from_ollie_006564.mp4` |
-| tre_scratch | 6642 | 13/20 | 11/20 | 20/20 | 25.2 cm | 0.04 | `tre_scratch_006642.mp4` |
-| both ollie | 443 | 0/20 | 0/20 | 20/20 | 2.3 cm | fell | `both-ollie_000443.mp4` |
-| both tre flip | 443 | 8/20 | 11/20 | 20/20 | 24.8 cm | 0.06 | `both-tre-flip_000443.mp4` |
-| tre_from_ollie | 6974 | 19/20 | 18/20 | 20/20 | 23.1 cm | 0.03 | `tre_from_ollie_006974.mp4` |
-| tre_scratch | 7053 | 14/20 | 12/20 | 20/20 | 25.5 cm | 0.04 | `tre_scratch_007053.mp4` |
-| tre_scratch | 7461 | 15/20 | 16/20 | 20/20 | 24.8 cm | 0.04 | `tre_scratch_007461.mp4` |
-| both ollie | 1020 | 0/20 | 0/20 | 20/20 | 0.6 cm | fell | `both-ollie_001020.mp4` |
-| tre_from_ollie | 7381 | 17/20 | 19/20 | 20/20 | 24.1 cm | 0.03 | `tre_from_ollie_007381.mp4` |
-| both tre flip | 1020 | 12/20 | 10/20 | 20/20 | 24.6 cm | 0.04 | `both-tre-flip_001020.mp4` |
-| both ollie | 1603 | 4/20 | 3/20 | 20/20 | 13.2 cm | 0.06 | `both-ollie_001603.mp4` |
-| tre_from_ollie | 7790 | 12/20 | 20/20 | 20/20 | 24.3 cm | 0.03 | `tre_from_ollie_007790.mp4` |
-| both tre flip | 1603 | 12/20 | 12/20 | 20/20 | 24.6 cm | 0.05 | `both-tre-flip_001603.mp4` |
-| tre_scratch | 7871 | 16/20 | 16/20 | 20/20 | 25.1 cm | 0.07 | `tre_scratch_007871.mp4` |
-| both ollie | 2186 | 14/20 | 14/20 | 20/20 | 14.0 cm | 0.02 | `both-ollie_002186.mp4` |
-| tre_from_ollie | 8199 | 16/20 | 15/20 | 20/20 | 23.8 cm | 0.03 | `tre_from_ollie_008199.mp4` |
-| both tre flip | 2186 | 9/20 | 12/20 | 20/20 | 25.4 cm | 0.04 | `both-tre-flip_002186.mp4` |
-| tre_scratch | 8283 | 15/20 | 12/20 | 20/20 | 25.4 cm | 0.04 | `tre_scratch_008283.mp4` |
-| both ollie | 2778 | 18/20 | 15/20 | 20/20 | 13.7 cm | 0.02 | `both-ollie_002778.mp4` |
-| both tre flip | 2778 | 5/20 | 5/20 | 20/20 | 25.1 cm | 0.04 | `both-tre-flip_002778.mp4` |
-| tre_from_ollie | 8607 | 12/20 | 18/20 | 20/20 | 23.0 cm | 0.03 | `tre_from_ollie_008607.mp4` |
-| tre_scratch | 8695 | 18/20 | 17/20 | 20/20 | 25.3 cm | 0.04 | `tre_scratch_008695.mp4` |
-| tre_from_ollie | 8962 | 12/20 | 18/20 | 20/20 | 23.7 cm | 0.02 | `tre_from_ollie_008962.mp4` |
-| tre_scratch | 9054 | 10/20 | 9/20 | 20/20 | 25.4 cm | 0.05 | `tre_scratch_009054.mp4` |
-| both ollie | 3370 | 18/20 | 19/20 | 20/20 | 15.0 cm | 0.01 | `both-ollie_003370.mp4` |
-| both tre flip | 3370 | 5/20 | 6/20 | 20/20 | 25.3 cm | 0.05 | `both-tre-flip_003370.mp4` |
-| both ollie | 3967 | 19/20 | 19/20 | 20/20 | 16.0 cm | 0.01 | `both-ollie_003967.mp4` |
-| both tre flip | 3967 | 4/20 | 4/20 | 20/20 | 26.5 cm | 0.04 | `both-tre-flip_003967.mp4` |
-| both ollie | 4565 | 20/20 | 17/20 | 20/20 | 16.1 cm | 0.01 | `both-ollie_004565.mp4` |
-| both tre flip | 4565 | 13/20 | 15/20 | 20/20 | 25.4 cm | 0.03 | `both-tre-flip_004565.mp4` |
-| both ollie | 5163 | 20/20 | 20/20 | 20/20 | 15.9 cm | 0.01 | `both-ollie_005163.mp4` |
-| both tre flip | 5163 | 15/20 | 15/20 | 20/20 | 25.5 cm | 0.04 | `both-tre-flip_005163.mp4` |
-| both ollie | 5763 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both-ollie_005763.mp4` |
-| both tre flip | 5763 | 15/20 | 13/20 | 20/20 | 25.2 cm | 0.06 | `both-tre-flip_005763.mp4` |
-| both ollie | 6364 | 20/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `both-ollie_006364.mp4` |
-| both tre flip | 6364 | 17/20 | 14/20 | 20/20 | 24.6 cm | 0.15 | `both-tre-flip_006364.mp4` |
-| both ollie | 6964 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both-ollie_006964.mp4` |
-| both tre flip | 6964 | 7/20 | 13/20 | 20/20 | 25.0 cm | 0.03 | `both-tre-flip_006964.mp4` |
-| both ollie | 7563 | 20/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `both-ollie_007563.mp4` |
-| both tre flip | 7563 | 5/20 | 16/20 | 20/20 | 25.8 cm | 0.04 | `both-tre-flip_007563.mp4` |
-| both ollie | 8163 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both-ollie_008163.mp4` |
-| both tre flip | 8163 | 6/20 | 9/20 | 20/20 | 25.5 cm | 0.03 | `both-tre-flip_008163.mp4` |
-| both ollie | 8763 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both-ollie_008763.mp4` |
-| both tre flip | 8763 | 12/20 | 13/20 | 20/20 | 25.6 cm | 0.04 | `both-tre-flip_008763.mp4` |
-| both ollie | 9361 | 18/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both-ollie_009361.mp4` |
-| both tre flip | 9361 | 6/20 | 7/20 | 20/20 | 25.5 cm | 0.06 | `both-tre-flip_009361.mp4` |
-| both ollie | 9960 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both-ollie_009960.mp4` |
-| both tre flip | 9960 | 12/20 | 14/20 | 20/20 | 25.2 cm | 0.03 | `both-tre-flip_009960.mp4` |
-| steady ollie | 9608 | 17/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `steady-ollie_009608.mp4` |
-| steady tre flip | 9608 | 7/20 | 5/20 | 20/20 | 24.9 cm | 0.07 | `steady-tre-flip_009608.mp4` |
-| both ollie | 10558 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `both-ollie_010558.mp4` |
-| both tre flip | 10558 | 13/20 | 14/20 | 20/20 | 25.8 cm | 0.03 | `both-tre-flip_010558.mp4` |
-| steady ollie | 10025 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_010025.mp4` |
-| steady tre flip | 10025 | 9/20 | 9/20 | 20/20 | 25.1 cm | 0.05 | `steady-tre-flip_010025.mp4` |
-| both ollie | 11158 | 15/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `both-ollie_011158.mp4` |
-| both tre flip | 11158 | 11/20 | 14/20 | 20/20 | 25.3 cm | 0.03 | `both-tre-flip_011158.mp4` |
-| steady ollie | 10440 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_010440.mp4` |
-| steady tre flip | 10440 | 10/20 | 12/20 | 20/20 | 24.9 cm | 0.04 | `steady-tre-flip_010440.mp4` |
-| both ollie | 11758 | 17/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `both-ollie_011758.mp4` |
-| both tre flip | 11758 | 8/20 | 14/20 | 20/20 | 25.9 cm | 0.03 | `both-tre-flip_011758.mp4` |
-| steady ollie | 10855 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_010855.mp4` |
-| steady tre flip | 10855 | 13/20 | 17/20 | 20/20 | 25.0 cm | 0.03 | `steady-tre-flip_010855.mp4` |
-| both ollie | 12357 | 15/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both-ollie_012357.mp4` |
-| both tre flip | 12357 | 14/20 | 18/20 | 20/20 | 25.4 cm | 0.04 | `both-tre-flip_012357.mp4` |
-| steady ollie | 11271 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_011271.mp4` |
-| steady tre flip | 11271 | 4/20 | 17/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_011271.mp4` |
-| both ollie | 12951 | 17/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both-ollie_012951.mp4` |
-| both tre flip | 12951 | 7/20 | 15/20 | 20/20 | 25.7 cm | 0.03 | `both-tre-flip_012951.mp4` |
-| steady ollie | 11687 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_011687.mp4` |
-| steady tre flip | 11687 | 9/20 | 18/20 | 20/20 | 25.3 cm | 0.03 | `steady-tre-flip_011687.mp4` |
-| both ollie | 13446 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `both-ollie_013446.mp4` |
-| both tre flip | 13446 | 4/20 | 17/20 | 20/20 | 25.4 cm | 0.03 | `both-tre-flip_013446.mp4` |
-| steady ollie | 12103 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_012103.mp4` |
-| steady tre flip | 12103 | 8/20 | 17/20 | 20/20 | 25.4 cm | 0.03 | `steady-tre-flip_012103.mp4` |
-| steady ollie | 12520 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `steady-ollie_012520.mp4` |
-| steady tre flip | 12520 | 9/20 | 19/20 | 20/20 | 25.3 cm | 0.02 | `steady-tre-flip_012520.mp4` |
-| steady ollie | 12936 | 16/20 | 20/20 | 20/20 | 16.8 cm | 0.02 | `steady-ollie_012936.mp4` |
-| steady tre flip | 12936 | 9/20 | 18/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_012936.mp4` |
-| steady ollie | 13349 | 17/20 | 20/20 | 20/20 | 16.8 cm | 0.02 | `steady-ollie_013349.mp4` |
-| steady tre flip | 13349 | 9/20 | 20/20 | 20/20 | 25.3 cm | 0.03 | `steady-tre-flip_013349.mp4` |
-| steady ollie | 13763 | 14/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_013763.mp4` |
-| steady tre flip | 13763 | 4/20 | 20/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_013763.mp4` |
-| steady ollie | 14176 | 15/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_014176.mp4` |
-| steady tre flip | 14176 | 11/20 | 20/20 | 20/20 | 25.2 cm | 0.02 | `steady-tre-flip_014176.mp4` |
-| steady ollie | 14591 | 15/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `steady-ollie_014591.mp4` |
-| steady tre flip | 14591 | 8/20 | 20/20 | 20/20 | 25.0 cm | 0.03 | `steady-tre-flip_014591.mp4` |
-| steady ollie | 15005 | 13/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `steady-ollie_015005.mp4` |
-| steady tre flip | 15005 | 8/20 | 20/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_015005.mp4` |
-| steady ollie | 15418 | 8/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady-ollie_015418.mp4` |
-| steady tre flip | 15418 | 8/20 | 18/20 | 20/20 | 25.5 cm | 0.03 | `steady-tre-flip_015418.mp4` |
-| steady ollie | 15831 | 7/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_015831.mp4` |
-| steady tre flip | 15831 | 9/20 | 15/20 | 20/20 | 25.3 cm | 0.02 | `steady-tre-flip_015831.mp4` |
-| steady ollie | 16245 | 9/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_016245.mp4` |
-| steady tre flip | 16245 | 6/20 | 12/20 | 20/20 | 25.6 cm | 0.03 | `steady-tre-flip_016245.mp4` |
-| steady ollie | 16659 | 12/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady-ollie_016659.mp4` |
-| steady tre flip | 16659 | 12/20 | 18/20 | 20/20 | 25.5 cm | 0.03 | `steady-tre-flip_016659.mp4` |
-| steady ollie | 17074 | 13/20 | 20/20 | 20/20 | 17.2 cm | 0.02 | `steady-ollie_017074.mp4` |
-| steady tre flip | 17074 | 13/20 | 19/20 | 20/20 | 25.4 cm | 0.03 | `steady-tre-flip_017074.mp4` |
-| steady ollie | 17487 | 14/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_017487.mp4` |
-| steady tre flip | 17487 | 7/20 | 17/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_017487.mp4` |
-| steady ollie | 17901 | 14/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_017901.mp4` |
-| steady tre flip | 17901 | 9/20 | 17/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_017901.mp4` |
-| steady ollie | 18311 | 13/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_018311.mp4` |
-| steady tre flip | 18311 | 5/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady-tre-flip_018311.mp4` |
-| both_skips ollie | 13688 | 20/20 | 20/20 | 20/20 | 17.3 cm | 0.01 | `both_skips-ollie_013688.mp4` |
-| both_skips tre flip | 13688 | 4/20 | 15/20 | 20/20 | 25.3 cm | 0.02 | `both_skips-tre-flip_013688.mp4` |
-| steady ollie | 18645 | 9/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady-ollie_018645.mp4` |
-| steady tre flip | 18645 | 8/20 | 20/20 | 20/20 | 24.9 cm | 0.03 | `steady-tre-flip_018645.mp4` |
-| both_skips ollie | 14095 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_014095.mp4` |
-| both_skips tre flip | 14095 | 10/20 | 16/20 | 20/20 | 25.7 cm | 0.03 | `both_skips-tre-flip_014095.mp4` |
-| steady_skips ollie | 18885 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_018885.mp4` |
-| steady_skips tre flip | 18885 | 3/20 | 19/20 | 20/20 | 24.7 cm | 0.02 | `steady_skips-tre-flip_018885.mp4` |
-| both_skips ollie | 14502 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_014502.mp4` |
-| both_skips tre flip | 14502 | 11/20 | 16/20 | 20/20 | 25.6 cm | 0.03 | `both_skips-tre-flip_014502.mp4` |
-| steady_skips ollie | 19290 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_019290.mp4` |
-| steady_skips tre flip | 19290 | 5/20 | 17/20 | 20/20 | 25.0 cm | 0.02 | `steady_skips-tre-flip_019290.mp4` |
-| both_skips ollie | 14910 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `both_skips-ollie_014910.mp4` |
-| both_skips tre flip | 14910 | 6/20 | 13/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_014910.mp4` |
-| steady_skips ollie | 19687 | 19/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady_skips-ollie_019687.mp4` |
-| steady_skips tre flip | 19687 | 3/20 | 16/20 | 20/20 | 25.1 cm | 0.03 | `steady_skips-tre-flip_019687.mp4` |
-| both_skips ollie | 15305 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_015305.mp4` |
-| both_skips tre flip | 15305 | 18/20 | 19/20 | 20/20 | 24.8 cm | 0.03 | `both_skips-tre-flip_015305.mp4` |
-| steady_skips ollie | 20079 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_020079.mp4` |
-| steady_skips tre flip | 20079 | 7/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady_skips-tre-flip_020079.mp4` |
-| both_skips ollie | 15697 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_015697.mp4` |
-| both_skips tre flip | 15697 | 12/20 | 14/20 | 20/20 | 25.1 cm | 0.03 | `both_skips-tre-flip_015697.mp4` |
-| steady_skips ollie | 20470 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_020470.mp4` |
-| steady_skips tre flip | 20470 | 3/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady_skips-tre-flip_020470.mp4` |
-| both_skips ollie | 16090 | 19/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_016090.mp4` |
-| both_skips tre flip | 16090 | 12/20 | 18/20 | 20/20 | 25.5 cm | 0.04 | `both_skips-tre-flip_016090.mp4` |
-| steady_skips ollie | 20861 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady_skips-ollie_020861.mp4` |
-| steady_skips tre flip | 20861 | 2/20 | 19/20 | 20/20 | 24.9 cm | 0.04 | `steady_skips-tre-flip_020861.mp4` |
-| both_skips ollie | 16482 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_016482.mp4` |
-| both_skips tre flip | 16482 | 17/20 | 20/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_016482.mp4` |
-| steady_skips ollie | 21251 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady_skips-ollie_021251.mp4` |
-| steady_skips tre flip | 21251 | 5/20 | 20/20 | 20/20 | 25.0 cm | 0.04 | `steady_skips-tre-flip_021251.mp4` |
-| both_skips ollie | 16874 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both_skips-ollie_016874.mp4` |
-| both_skips tre flip | 16874 | 14/20 | 18/20 | 20/20 | 25.8 cm | 0.02 | `both_skips-tre-flip_016874.mp4` |
-| steady_skips ollie | 21643 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_021643.mp4` |
-| steady_skips tre flip | 21643 | 6/20 | 19/20 | 20/20 | 25.0 cm | 0.04 | `steady_skips-tre-flip_021643.mp4` |
-| both_skips ollie | 17266 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_017266.mp4` |
-| both_skips tre flip | 17266 | 16/20 | 18/20 | 20/20 | 26.0 cm | 0.03 | `both_skips-tre-flip_017266.mp4` |
-| steady_skips ollie | 22035 | 19/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022035.mp4` |
-| steady_skips tre flip | 22035 | 4/20 | 20/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022035.mp4` |
-| both_skips ollie | 17657 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `both_skips-ollie_017657.mp4` |
-| both_skips tre flip | 17657 | 16/20 | 18/20 | 20/20 | 25.9 cm | 0.04 | `both_skips-tre-flip_017657.mp4` |
-| steady_skips ollie | 22427 | 19/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022427.mp4` |
-| steady_skips tre flip | 22427 | 3/20 | 19/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022427.mp4` |
+| Run | Iteration | Rule | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| straight | 385 | 1 | 10/10 | 10/10 | 10/10 | 19.0 cm | 0.74 | `straight_000385.mp4` |
+| straight | 3038 | 1 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.51 | `straight_003038.mp4` |
+| cue | 2282 | 1 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.62 | `cue_002282.mp4` |
+| full_a | 1157 | 1 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.68 | `full_a_001157.mp4` |
+| small_easy | 472 | 1 | 5/10 | 5/10 | 10/10 | 9.3 cm | 0.90 | `small_easy_000472.mp4` |
+| mac_long | 1 | 1 | 6/10 | 3/10 | 10/10 | 12.4 cm | 2.96 | `mac_long_000001.mp4` |
+| mac_long | 36 | 1 | 0/10 | 0/10 | 10/10 | 10.3 cm | fell | `mac_long_000036.mp4` |
+| mac_long | 65 | 1 | 0/10 | 0/10 | 10/10 | 9.4 cm | fell | `mac_long_000065.mp4` |
+| mac_long | 95 | 1 | 0/10 | 0/10 | 10/10 | 7.8 cm | fell | `mac_long_000095.mp4` |
+| mac_long | 125 | 1 | 2/10 | 0/10 | 10/10 | 11.4 cm | fell | `mac_long_000125.mp4` |
+| mac_long | 156 | 1 | 1/10 | 0/10 | 10/10 | 13.6 cm | fell | `mac_long_000156.mp4` |
+| mac_long | 185 | 1 | 6/10 | 3/10 | 10/10 | 12.8 cm | 0.16 | `mac_long_000185.mp4` |
+| ollie3 | 88 | 1 | 8/10 | 5/10 | 10/10 | 11.4 cm | 0.28 | `ollie3_000088.mp4` |
+| ollie3 | 160 | 1 | 7/10 | 5/10 | 10/10 | 8.6 cm | 1.41 | `ollie3_000160.mp4` |
+| ollie3 | 193 | 1 | 7/10 | 3/10 | 10/10 | 11.1 cm | 0.75 | `ollie3_000193.mp4` |
+| ollie2 | 85 | 1 | 0/10 | 0/10 | 8/10 | 11.3 cm | fell | `ollie2_000085.mp4` |
+| ollie2 | 118 | 1 | 1/10 | 0/10 | 10/10 | 9.9 cm | fell | `ollie2_000118.mp4` |
+| ollie1 | 97 | 1 | 0/10 | 0/10 | 3/10 | 0.1 cm | fell | `ollie1_000097.mp4` |
+| ollie1 | 161 | 1 | 0/10 | 2/10 | 9/10 | 0.4 cm | 0.36 | `ollie1_000161.mp4` |
+| ollie1 | 230 | 1 | 0/10 | 0/10 | 7/10 | 1.1 cm | fell | `ollie1_000230.mp4` |
+| ollie1 | 298 | 1 | 0/10 | 4/10 | 6/10 | 0.4 cm | 0.55 | `ollie1_000298.mp4` |
+| ollie1 | 311 | 1 | 0/10 | 5/10 | 7/10 | 0.3 cm | 1.66 | `ollie1_000311.mp4` |
+| big_easy | 201 | 1 | 0/10 | 0/10 | 2/10 | 0.3 cm | fell | `big_easy_000201.mp4` |
+| ride2 | 130 | 1 | 0/10 | 10/10 | 0/10 | 0.0 cm | 0.16 | `ride2_000130.mp4` |
+| ride2 | 222 | 1 | 0/10 | 10/10 | 0/10 | 0.0 cm | 0.27 | `ride2_000222.mp4` |
+| ride2 | 319 | 1 | 0/10 | 5/10 | 0/10 | 0.0 cm | 0.83 | `ride2_000319.mp4` |
+| ride2 | 363 | 1 | 0/10 | 4/10 | 0/10 | 0.1 cm | 0.90 | `ride2_000363.mp4` |
+| ride_wm | 138 | 1 | 0/10 | 0/10 | 0/10 | 0.0 cm | fell | `ride_wm_000138.mp4` |
+| ride_wm | 237 | 1 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `ride_wm_000237.mp4` |
+| ride_ppo | 86 | 1 | 0/10 | 0/10 | 0/10 | 0.0 cm | fell | `ride_ppo_000086.mp4` |
+| ride_ppo | 167 | 1 | 0/10 | 1/10 | 1/10 | 0.0 cm | 0.08 | `ride_ppo_000167.mp4` |
+| ride_ppo | 218 | 1 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `ride_ppo_000218.mp4` |
+| cue | 199 | 1 | 10/10 | 10/10 | 10/10 | 18.3 cm | 0.90 | `cue_000199.mp4` |
+| cue | 412 | 1 | 6/10 | 10/10 | 10/10 | 17.2 cm | 0.91 | `cue_000412.mp4` |
+| cue | 624 | 1 | 9/10 | 10/10 | 10/10 | 18.5 cm | 0.62 | `cue_000624.mp4` |
+| cue | 834 | 1 | 3/10 | 10/10 | 10/10 | 18.4 cm | 0.79 | `cue_000834.mp4` |
+| cue | 1047 | 1 | 8/10 | 10/10 | 10/10 | 17.3 cm | 0.80 | `cue_001047.mp4` |
+| cue | 1256 | 1 | 9/10 | 10/10 | 10/10 | 17.9 cm | 1.00 | `cue_001256.mp4` |
+| cue | 1461 | 1 | 10/10 | 10/10 | 10/10 | 17.3 cm | 0.88 | `cue_001461.mp4` |
+| cue | 1666 | 1 | 10/10 | 10/10 | 10/10 | 17.5 cm | 0.80 | `cue_001666.mp4` |
+| cue | 1872 | 1 | 10/10 | 10/10 | 10/10 | 18.1 cm | 0.76 | `cue_001872.mp4` |
+| calm_05 | 2634 | 1 | 0/10 | 3/10 | 10/10 | 14.8 cm | 2.12 | `calm_05_002634.mp4` |
+| cue | 2078 | 1 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.74 | `cue_002078.mp4` |
+| calm_20 | 2634 | 1 | 10/10 | 10/10 | 10/10 | 18.4 cm | 0.29 | `calm_20_002634.mp4` |
+| cue | 2540 | 1 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.54 | `cue_002540.mp4` |
+| cue | 2560 | 1 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.54 | `cue_002560.mp4` |
+| full_a | 259 | 1 | 0/10 | 1/10 | 10/10 | 18.0 cm | 0.08 | `full_a_000259.mp4` |
+| full_a | 480 | 1 | 8/10 | 7/10 | 10/10 | 20.9 cm | 1.20 | `full_a_000480.mp4` |
+| full_a | 712 | 1 | 10/10 | 10/10 | 10/10 | 17.9 cm | 0.01 | `full_a_000712.mp4` |
+| full_a | 946 | 1 | 10/10 | 10/10 | 10/10 | 18.5 cm | 0.67 | `full_a_000946.mp4` |
+| full_a | 1315 | 1 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.68 | `full_a_001315.mp4` |
+| small_easy | 195 | 1 | 2/10 | 2/10 | 10/10 | 14.3 cm | 1.00 | `small_easy_000195.mp4` |
+| small_easy | 241 | 1 | 4/10 | 5/10 | 10/10 | 13.2 cm | 0.97 | `small_easy_000241.mp4` |
+| small_easy | 689 | 1 | 8/10 | 10/10 | 10/10 | 11.8 cm | 0.70 | `small_easy_000689.mp4` |
+| small_easy | 769 | 1 | 10/10 | 10/10 | 10/10 | 11.8 cm | 0.50 | `small_easy_000769.mp4` |
+| calm_20 | 2870 | 1 | 10/10 | 10/10 | 10/10 | 18.9 cm | 0.00 | `calm_20_002870.mp4` |
+| straight | 174 | 1 | 10/10 | 10/10 | 10/10 | 20.2 cm | 0.44 | `straight_000174.mp4` |
+| straight | 608 | 1 | 10/10 | 10/10 | 10/10 | 18.8 cm | 0.91 | `straight_000608.mp4` |
+| straight | 843 | 1 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.95 | `straight_000843.mp4` |
+| straight | 1056 | 1 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.77 | `straight_001056.mp4` |
+| straight | 1270 | 1 | 7/10 | 10/10 | 10/10 | 18.2 cm | 0.77 | `straight_001270.mp4` |
+| straight | 1479 | 1 | 7/10 | 10/10 | 10/10 | 18.3 cm | 0.78 | `straight_001479.mp4` |
+| straight | 1687 | 1 | 8/10 | 10/10 | 10/10 | 18.0 cm | 0.68 | `straight_001687.mp4` |
+| straight | 1893 | 1 | 9/10 | 10/10 | 10/10 | 18.0 cm | 0.60 | `straight_001893.mp4` |
+| straight | 2098 | 1 | 9/10 | 10/10 | 10/10 | 17.9 cm | 0.60 | `straight_002098.mp4` |
+| calm_05b | 2632 | 1 | 10/10 | 10/10 | 10/10 | 18.0 cm | 0.42 | `calm_05b_002632.mp4` |
+| straight | 2298 | 1 | 9/10 | 10/10 | 10/10 | 18.3 cm | 0.55 | `straight_002298.mp4` |
+| straight | 2497 | 1 | 5/10 | 10/10 | 10/10 | 17.8 cm | 0.52 | `straight_002497.mp4` |
+| straight | 2695 | 1 | 5/10 | 10/10 | 10/10 | 17.8 cm | 0.51 | `straight_002695.mp4` |
+| straight | 2893 | 1 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.51 | `straight_002893.mp4` |
+| big_easy | 437 | 1 | 0/10 | 0/10 | 1/10 | 0.2 cm | fell | `big_easy_000437.mp4` |
+| calm_20 | 3107 | 1 | 10/10 | 10/10 | 10/10 | 18.4 cm | 0.00 | `calm_20_003107.mp4` |
+| big_easy | 569 | 1 | 0/10 | 0/10 | 0/10 | 0.1 cm | fell | `big_easy_000569.mp4` |
+| big_easy | 740 | 1 | 0/10 | 0/10 | 0/10 | 0.2 cm | fell | `big_easy_000740.mp4` |
+| calm_05b | 2868 | 1 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.30 | `calm_05b_002868.mp4` |
+| calm_20 | 3344 | 1 | 7/10 | 10/10 | 10/10 | 18.3 cm | 0.00 | `calm_20_003344.mp4` |
+| calm_05b | 3101 | 1 | 10/10 | 10/10 | 10/10 | 17.6 cm | 0.29 | `calm_05b_003101.mp4` |
+| calm_20 | 3581 | 1 | 5/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_20_003581.mp4` |
+| calm_05b | 3333 | 1 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.29 | `calm_05b_003333.mp4` |
+| calm_20 | 3816 | 1 | 3/10 | 10/10 | 10/10 | 18.1 cm | 0.00 | `calm_20_003816.mp4` |
+| calm_05b | 3563 | 1 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.36 | `calm_05b_003563.mp4` |
+| calm_20 | 4053 | 1 | 0/10 | 10/10 | 10/10 | 17.8 cm | 0.00 | `calm_20_004053.mp4` |
+| calm_05b | 3792 | 1 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.36 | `calm_05b_003792.mp4` |
+| calm_20 | 4288 | 1 | 0/10 | 10/10 | 10/10 | 18.1 cm | 0.01 | `calm_20_004288.mp4` |
+| calm_05b | 4020 | 1 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.23 | `calm_05b_004020.mp4` |
+| calm_20 | 4524 | 1 | 1/10 | 10/10 | 10/10 | 17.7 cm | 0.01 | `calm_20_004524.mp4` |
+| calm_05b | 4247 | 1 | 10/10 | 10/10 | 10/10 | 17.8 cm | 0.00 | `calm_05b_004247.mp4` |
+| calm_20 | 4759 | 1 | 1/10 | 10/10 | 10/10 | 17.6 cm | 0.00 | `calm_20_004759.mp4` |
+| calm_05b | 4474 | 1 | 10/10 | 10/10 | 10/10 | 17.7 cm | 0.00 | `calm_05b_004474.mp4` |
+| calm_20 | 4995 | 1 | 2/10 | 10/10 | 10/10 | 17.6 cm | 0.01 | `calm_20_004995.mp4` |
+| calm_05b | 4701 | 1 | 8/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_004701.mp4` |
+| calm_20 | 5232 | 1 | 3/10 | 10/10 | 10/10 | 17.7 cm | 0.00 | `calm_20_005232.mp4` |
+| calm_05b | 4928 | 1 | 8/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_05b_004928.mp4` |
+| calm_20 | 5468 | 1 | 3/10 | 10/10 | 10/10 | 17.5 cm | 0.00 | `calm_20_005468.mp4` |
+| calm_20 | 5492 | 1 | 4/10 | 10/10 | 10/10 | 17.5 cm | 0.00 | `calm_20_005492.mp4` |
+| calm_05b | 5154 | 1 | 7/10 | 10/10 | 10/10 | 18.0 cm | 0.00 | `calm_05b_005154.mp4` |
+| calm_05b | 5382 | 1 | 9/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_005382.mp4` |
+| calm_05b | 5404 | 1 | 8/10 | 10/10 | 10/10 | 17.9 cm | 0.00 | `calm_05b_005404.mp4` |
+| plant_a | 5493 | 1 | 4/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_a_005493.mp4` |
+| plant_b | 2561 | 1 | 20/20 | 20/20 | 20/20 | 17.9 cm | 0.54 | `plant_b_002561.mp4` |
+| plant_a | 5648 | 1 | 9/20 | 20/20 | 20/20 | 18.5 cm | 0.01 | `plant_a_005648.mp4` |
+| plant_b | 2718 | 1 | 20/20 | 20/20 | 20/20 | 19.1 cm | 0.00 | `plant_b_002718.mp4` |
+| plant_a | 5800 | 1 | 5/20 | 20/20 | 20/20 | 18.1 cm | 0.01 | `plant_a_005800.mp4` |
+| plant_b | 2874 | 1 | 20/20 | 20/20 | 20/20 | 18.6 cm | 0.00 | `plant_b_002874.mp4` |
+| plant_a | 5953 | 1 | 4/20 | 20/20 | 20/20 | 18.0 cm | 0.00 | `plant_a_005953.mp4` |
+| plant_b | 3031 | 1 | 20/20 | 20/20 | 20/20 | 18.1 cm | 0.00 | `plant_b_003031.mp4` |
+| plant_a | 6105 | 1 | 5/20 | 20/20 | 20/20 | 17.9 cm | 0.01 | `plant_a_006105.mp4` |
+| plant_b | 3186 | 1 | 18/20 | 20/20 | 20/20 | 17.8 cm | 0.00 | `plant_b_003186.mp4` |
+| plant_b | 3341 | 1 | 20/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_b_003341.mp4` |
+| plant_a | 6257 | 1 | 4/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_006257.mp4` |
+| plant_a | 6410 | 1 | 8/20 | 20/20 | 20/20 | 17.9 cm | 0.01 | `plant_a_006410.mp4` |
+| plant_b | 3495 | 1 | 18/20 | 20/20 | 20/20 | 17.6 cm | 0.00 | `plant_b_003495.mp4` |
+| plant_a | 6563 | 1 | 5/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_006563.mp4` |
+| plant_b | 3649 | 1 | 16/20 | 20/20 | 20/20 | 18.2 cm | 0.00 | `plant_b_003649.mp4` |
+| plant_a | 6717 | 1 | 3/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_006717.mp4` |
+| plant_b | 3804 | 1 | 10/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_b_003804.mp4` |
+| plant_a | 6870 | 1 | 7/20 | 20/20 | 20/20 | 17.7 cm | 0.00 | `plant_a_006870.mp4` |
+| plant_b | 3960 | 1 | 11/20 | 20/20 | 20/20 | 17.6 cm | 0.00 | `plant_b_003960.mp4` |
+| plant_a | 7022 | 1 | 9/20 | 20/20 | 20/20 | 17.9 cm | 0.00 | `plant_a_007022.mp4` |
+| plant_b | 4115 | 1 | 12/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_b_004115.mp4` |
+| plant_a | 7174 | 1 | 3/20 | 20/20 | 20/20 | 17.5 cm | 0.00 | `plant_a_007174.mp4` |
+| plant_b | 4269 | 1 | 12/20 | 20/20 | 20/20 | 17.4 cm | 0.01 | `plant_b_004269.mp4` |
+| plant_a | 7327 | 1 | 1/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007327.mp4` |
+| plant_b | 4424 | 1 | 14/20 | 20/20 | 20/20 | 17.4 cm | 0.00 | `plant_b_004424.mp4` |
+| plant_b | 4580 | 1 | 15/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004580.mp4` |
+| plant_a | 7479 | 1 | 4/20 | 20/20 | 20/20 | 17.6 cm | 0.01 | `plant_a_007479.mp4` |
+| plant_a | 7567 | 1 | 5/20 | 20/20 | 20/20 | 17.7 cm | 0.01 | `plant_a_007567.mp4` |
+| plant_b | 4674 | 1 | 9/20 | 20/20 | 20/20 | 17.5 cm | 0.01 | `plant_b_004674.mp4` |
+| tre_scratch | 586 | 1 | 0/10 | 0/10 | 4/10 | 0.1 cm | fell | `tre_scratch_000586.mp4` |
+| tre_from_ollie | 581 | 1 | 0/10 | 0/10 | 2/10 | 0.4 cm | fell | `tre_from_ollie_000581.mp4` |
+| tre_scratch | 983 | 1 | 0/10 | 0/10 | 8/10 | 14.0 cm | fell | `tre_scratch_000983.mp4` |
+| tre_from_ollie | 986 | 1 | 0/10 | 0/10 | 10/10 | 22.0 cm | fell | `tre_from_ollie_000986.mp4` |
+| tre_scratch | 1392 | 1 | 0/10 | 0/10 | 10/10 | 21.7 cm | fell | `tre_scratch_001392.mp4` |
+| tre_scratch | 1416 | 1 | 0/10 | 0/10 | 10/10 | 21.6 cm | fell | `tre_scratch_001416.mp4` |
+| tre_from_ollie | 1403 | 1 | 0/10 | 0/10 | 10/10 | 25.8 cm | fell | `tre_from_ollie_001403.mp4` |
+| tre_scratch | 1660 | 1 | 0/10 | 0/10 | 10/10 | 27.0 cm | fell | `tre_scratch_001660.mp4` |
+| tre_from_ollie | 1644 | 1 | 0/10 | 0/10 | 10/10 | 24.1 cm | fell | `tre_from_ollie_001644.mp4` |
+| tre_from_ollie | 2054 | 1 | 0/20 | 0/20 | 19/20 | 24.8 cm | fell | `tre_from_ollie_002054.mp4` |
+| tre_from_ollie | 2463 | 1 | 1/20 | 0/20 | 20/20 | 24.3 cm | fell | `tre_from_ollie_002463.mp4` |
+| tre_scratch | 2077 | 1 | 0/20 | 0/20 | 20/20 | 26.8 cm | fell | `tre_scratch_002077.mp4` |
+| tre_scratch | 2492 | 1 | 0/20 | 1/20 | 19/20 | 25.6 cm | 0.05 | `tre_scratch_002492.mp4` |
+| tre_from_ollie | 2874 | 1 | 1/20 | 1/20 | 20/20 | 25.6 cm | 0.18 | `tre_from_ollie_002874.mp4` |
+| tre_scratch | 2907 | 1 | 2/20 | 1/20 | 20/20 | 26.5 cm | 0.06 | `tre_scratch_002907.mp4` |
+| tre_from_ollie | 3285 | 1 | 2/20 | 2/20 | 20/20 | 24.0 cm | 0.04 | `tre_from_ollie_003285.mp4` |
+| tre_scratch | 3323 | 1 | 5/20 | 6/20 | 20/20 | 25.2 cm | 0.07 | `tre_scratch_003323.mp4` |
+| tre_from_ollie | 3696 | 1 | 1/20 | 2/20 | 20/20 | 24.3 cm | 0.48 | `tre_from_ollie_003696.mp4` |
+| tre_scratch | 3739 | 1 | 7/20 | 5/20 | 20/20 | 25.8 cm | 0.04 | `tre_scratch_003739.mp4` |
+| tre_from_ollie | 4106 | 1 | 9/20 | 9/20 | 20/20 | 24.2 cm | 0.08 | `tre_from_ollie_004106.mp4` |
+| tre_scratch | 4154 | 1 | 10/20 | 4/20 | 20/20 | 25.0 cm | 0.03 | `tre_scratch_004154.mp4` |
+| tre_scratch | 4570 | 1 | 8/20 | 6/20 | 20/20 | 24.5 cm | 0.03 | `tre_scratch_004570.mp4` |
+| tre_from_ollie | 4515 | 1 | 8/20 | 7/20 | 20/20 | 23.4 cm | 0.06 | `tre_from_ollie_004515.mp4` |
+| tre_from_ollie | 4925 | 1 | 16/20 | 13/20 | 20/20 | 23.5 cm | 0.04 | `tre_from_ollie_004925.mp4` |
+| tre_scratch | 4986 | 1 | 7/20 | 8/20 | 20/20 | 24.5 cm | 0.03 | `tre_scratch_004986.mp4` |
+| tre_from_ollie | 5336 | 1 | 12/20 | 9/20 | 20/20 | 23.8 cm | 0.05 | `tre_from_ollie_005336.mp4` |
+| tre_scratch | 5402 | 1 | 19/20 | 16/20 | 20/20 | 24.1 cm | 0.03 | `tre_scratch_005402.mp4` |
+| tre_from_ollie | 5746 | 1 | 15/20 | 14/20 | 20/20 | 22.4 cm | 0.05 | `tre_from_ollie_005746.mp4` |
+| tre_scratch | 5817 | 1 | 10/20 | 10/20 | 20/20 | 23.7 cm | 0.04 | `tre_scratch_005817.mp4` |
+| tre_from_ollie | 6156 | 1 | 11/20 | 14/20 | 20/20 | 24.0 cm | 0.07 | `tre_from_ollie_006156.mp4` |
+| tre_scratch | 6231 | 1 | 15/20 | 16/20 | 20/20 | 24.3 cm | 0.03 | `tre_scratch_006231.mp4` |
+| tre_from_ollie | 6564 | 1 | 11/20 | 16/20 | 20/20 | 24.1 cm | 0.05 | `tre_from_ollie_006564.mp4` |
+| tre_scratch | 6642 | 1 | 13/20 | 11/20 | 20/20 | 25.2 cm | 0.04 | `tre_scratch_006642.mp4` |
+| both ollie | 443 | 1 | 0/20 | 0/20 | 20/20 | 2.3 cm | fell | `both-ollie_000443.mp4` |
+| both tre flip | 443 | 1 | 8/20 | 11/20 | 20/20 | 24.8 cm | 0.06 | `both-tre-flip_000443.mp4` |
+| tre_from_ollie | 6974 | 1 | 19/20 | 18/20 | 20/20 | 23.1 cm | 0.03 | `tre_from_ollie_006974.mp4` |
+| tre_scratch | 7053 | 1 | 14/20 | 12/20 | 20/20 | 25.5 cm | 0.04 | `tre_scratch_007053.mp4` |
+| tre_scratch | 7461 | 1 | 15/20 | 16/20 | 20/20 | 24.8 cm | 0.04 | `tre_scratch_007461.mp4` |
+| both ollie | 1020 | 1 | 0/20 | 0/20 | 20/20 | 0.6 cm | fell | `both-ollie_001020.mp4` |
+| tre_from_ollie | 7381 | 1 | 17/20 | 19/20 | 20/20 | 24.1 cm | 0.03 | `tre_from_ollie_007381.mp4` |
+| both tre flip | 1020 | 1 | 12/20 | 10/20 | 20/20 | 24.6 cm | 0.04 | `both-tre-flip_001020.mp4` |
+| both ollie | 1603 | 1 | 4/20 | 3/20 | 20/20 | 13.2 cm | 0.06 | `both-ollie_001603.mp4` |
+| tre_from_ollie | 7790 | 1 | 12/20 | 20/20 | 20/20 | 24.3 cm | 0.03 | `tre_from_ollie_007790.mp4` |
+| both tre flip | 1603 | 1 | 12/20 | 12/20 | 20/20 | 24.6 cm | 0.05 | `both-tre-flip_001603.mp4` |
+| tre_scratch | 7871 | 1 | 16/20 | 16/20 | 20/20 | 25.1 cm | 0.07 | `tre_scratch_007871.mp4` |
+| both ollie | 2186 | 1 | 14/20 | 14/20 | 20/20 | 14.0 cm | 0.02 | `both-ollie_002186.mp4` |
+| tre_from_ollie | 8199 | 1 | 16/20 | 15/20 | 20/20 | 23.8 cm | 0.03 | `tre_from_ollie_008199.mp4` |
+| both tre flip | 2186 | 1 | 9/20 | 12/20 | 20/20 | 25.4 cm | 0.04 | `both-tre-flip_002186.mp4` |
+| tre_scratch | 8283 | 1 | 15/20 | 12/20 | 20/20 | 25.4 cm | 0.04 | `tre_scratch_008283.mp4` |
+| both ollie | 2778 | 1 | 18/20 | 15/20 | 20/20 | 13.7 cm | 0.02 | `both-ollie_002778.mp4` |
+| both tre flip | 2778 | 1 | 5/20 | 5/20 | 20/20 | 25.1 cm | 0.04 | `both-tre-flip_002778.mp4` |
+| tre_from_ollie | 8607 | 1 | 12/20 | 18/20 | 20/20 | 23.0 cm | 0.03 | `tre_from_ollie_008607.mp4` |
+| tre_scratch | 8695 | 1 | 18/20 | 17/20 | 20/20 | 25.3 cm | 0.04 | `tre_scratch_008695.mp4` |
+| tre_from_ollie | 8962 | 1 | 12/20 | 18/20 | 20/20 | 23.7 cm | 0.02 | `tre_from_ollie_008962.mp4` |
+| tre_scratch | 9054 | 1 | 10/20 | 9/20 | 20/20 | 25.4 cm | 0.05 | `tre_scratch_009054.mp4` |
+| both ollie | 3370 | 1 | 18/20 | 19/20 | 20/20 | 15.0 cm | 0.01 | `both-ollie_003370.mp4` |
+| both tre flip | 3370 | 1 | 5/20 | 6/20 | 20/20 | 25.3 cm | 0.05 | `both-tre-flip_003370.mp4` |
+| both ollie | 3967 | 1 | 19/20 | 19/20 | 20/20 | 16.0 cm | 0.01 | `both-ollie_003967.mp4` |
+| both tre flip | 3967 | 1 | 4/20 | 4/20 | 20/20 | 26.5 cm | 0.04 | `both-tre-flip_003967.mp4` |
+| both ollie | 4565 | 1 | 20/20 | 17/20 | 20/20 | 16.1 cm | 0.01 | `both-ollie_004565.mp4` |
+| both tre flip | 4565 | 1 | 13/20 | 15/20 | 20/20 | 25.4 cm | 0.03 | `both-tre-flip_004565.mp4` |
+| both ollie | 5163 | 1 | 20/20 | 20/20 | 20/20 | 15.9 cm | 0.01 | `both-ollie_005163.mp4` |
+| both tre flip | 5163 | 1 | 15/20 | 15/20 | 20/20 | 25.5 cm | 0.04 | `both-tre-flip_005163.mp4` |
+| both ollie | 5763 | 1 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both-ollie_005763.mp4` |
+| both tre flip | 5763 | 1 | 15/20 | 13/20 | 20/20 | 25.2 cm | 0.06 | `both-tre-flip_005763.mp4` |
+| both ollie | 6364 | 1 | 20/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `both-ollie_006364.mp4` |
+| both tre flip | 6364 | 1 | 17/20 | 14/20 | 20/20 | 24.6 cm | 0.15 | `both-tre-flip_006364.mp4` |
+| both ollie | 6964 | 1 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both-ollie_006964.mp4` |
+| both tre flip | 6964 | 1 | 7/20 | 13/20 | 20/20 | 25.0 cm | 0.03 | `both-tre-flip_006964.mp4` |
+| both ollie | 7563 | 1 | 20/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `both-ollie_007563.mp4` |
+| both tre flip | 7563 | 1 | 5/20 | 16/20 | 20/20 | 25.8 cm | 0.04 | `both-tre-flip_007563.mp4` |
+| both ollie | 8163 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both-ollie_008163.mp4` |
+| both tre flip | 8163 | 1 | 6/20 | 9/20 | 20/20 | 25.5 cm | 0.03 | `both-tre-flip_008163.mp4` |
+| both ollie | 8763 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both-ollie_008763.mp4` |
+| both tre flip | 8763 | 1 | 12/20 | 13/20 | 20/20 | 25.6 cm | 0.04 | `both-tre-flip_008763.mp4` |
+| both ollie | 9361 | 1 | 18/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both-ollie_009361.mp4` |
+| both tre flip | 9361 | 1 | 6/20 | 7/20 | 20/20 | 25.5 cm | 0.06 | `both-tre-flip_009361.mp4` |
+| both ollie | 9960 | 1 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both-ollie_009960.mp4` |
+| both tre flip | 9960 | 1 | 12/20 | 14/20 | 20/20 | 25.2 cm | 0.03 | `both-tre-flip_009960.mp4` |
+| steady ollie | 9608 | 1 | 17/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `steady-ollie_009608.mp4` |
+| steady tre flip | 9608 | 1 | 7/20 | 5/20 | 20/20 | 24.9 cm | 0.07 | `steady-tre-flip_009608.mp4` |
+| both ollie | 10558 | 1 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `both-ollie_010558.mp4` |
+| both tre flip | 10558 | 1 | 13/20 | 14/20 | 20/20 | 25.8 cm | 0.03 | `both-tre-flip_010558.mp4` |
+| steady ollie | 10025 | 1 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_010025.mp4` |
+| steady tre flip | 10025 | 1 | 9/20 | 9/20 | 20/20 | 25.1 cm | 0.05 | `steady-tre-flip_010025.mp4` |
+| both ollie | 11158 | 1 | 15/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `both-ollie_011158.mp4` |
+| both tre flip | 11158 | 1 | 11/20 | 14/20 | 20/20 | 25.3 cm | 0.03 | `both-tre-flip_011158.mp4` |
+| steady ollie | 10440 | 1 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_010440.mp4` |
+| steady tre flip | 10440 | 1 | 10/20 | 12/20 | 20/20 | 24.9 cm | 0.04 | `steady-tre-flip_010440.mp4` |
+| both ollie | 11758 | 1 | 17/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `both-ollie_011758.mp4` |
+| both tre flip | 11758 | 1 | 8/20 | 14/20 | 20/20 | 25.9 cm | 0.03 | `both-tre-flip_011758.mp4` |
+| steady ollie | 10855 | 1 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_010855.mp4` |
+| steady tre flip | 10855 | 1 | 13/20 | 17/20 | 20/20 | 25.0 cm | 0.03 | `steady-tre-flip_010855.mp4` |
+| both ollie | 12357 | 1 | 15/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both-ollie_012357.mp4` |
+| both tre flip | 12357 | 1 | 14/20 | 18/20 | 20/20 | 25.4 cm | 0.04 | `both-tre-flip_012357.mp4` |
+| steady ollie | 11271 | 1 | 19/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `steady-ollie_011271.mp4` |
+| steady tre flip | 11271 | 1 | 4/20 | 17/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_011271.mp4` |
+| both ollie | 12951 | 1 | 17/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both-ollie_012951.mp4` |
+| both tre flip | 12951 | 1 | 7/20 | 15/20 | 20/20 | 25.7 cm | 0.03 | `both-tre-flip_012951.mp4` |
+| steady ollie | 11687 | 1 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_011687.mp4` |
+| steady tre flip | 11687 | 1 | 9/20 | 18/20 | 20/20 | 25.3 cm | 0.03 | `steady-tre-flip_011687.mp4` |
+| both ollie | 13446 | 1 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `both-ollie_013446.mp4` |
+| both tre flip | 13446 | 1 | 4/20 | 17/20 | 20/20 | 25.4 cm | 0.03 | `both-tre-flip_013446.mp4` |
+| steady ollie | 12103 | 1 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_012103.mp4` |
+| steady tre flip | 12103 | 1 | 8/20 | 17/20 | 20/20 | 25.4 cm | 0.03 | `steady-tre-flip_012103.mp4` |
+| steady ollie | 12520 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `steady-ollie_012520.mp4` |
+| steady tre flip | 12520 | 1 | 9/20 | 19/20 | 20/20 | 25.3 cm | 0.02 | `steady-tre-flip_012520.mp4` |
+| steady ollie | 12936 | 1 | 16/20 | 20/20 | 20/20 | 16.8 cm | 0.02 | `steady-ollie_012936.mp4` |
+| steady tre flip | 12936 | 1 | 9/20 | 18/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_012936.mp4` |
+| steady ollie | 13349 | 1 | 17/20 | 20/20 | 20/20 | 16.8 cm | 0.02 | `steady-ollie_013349.mp4` |
+| steady tre flip | 13349 | 1 | 9/20 | 20/20 | 20/20 | 25.3 cm | 0.03 | `steady-tre-flip_013349.mp4` |
+| steady ollie | 13763 | 1 | 14/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_013763.mp4` |
+| steady tre flip | 13763 | 1 | 4/20 | 20/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_013763.mp4` |
+| steady ollie | 14176 | 1 | 15/20 | 20/20 | 20/20 | 16.7 cm | 0.02 | `steady-ollie_014176.mp4` |
+| steady tre flip | 14176 | 1 | 11/20 | 20/20 | 20/20 | 25.2 cm | 0.02 | `steady-tre-flip_014176.mp4` |
+| steady ollie | 14591 | 1 | 15/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `steady-ollie_014591.mp4` |
+| steady tre flip | 14591 | 1 | 8/20 | 20/20 | 20/20 | 25.0 cm | 0.03 | `steady-tre-flip_014591.mp4` |
+| steady ollie | 15005 | 1 | 13/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `steady-ollie_015005.mp4` |
+| steady tre flip | 15005 | 1 | 8/20 | 20/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_015005.mp4` |
+| steady ollie | 15418 | 1 | 8/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady-ollie_015418.mp4` |
+| steady tre flip | 15418 | 1 | 8/20 | 18/20 | 20/20 | 25.5 cm | 0.03 | `steady-tre-flip_015418.mp4` |
+| steady ollie | 15831 | 1 | 7/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_015831.mp4` |
+| steady tre flip | 15831 | 1 | 9/20 | 15/20 | 20/20 | 25.3 cm | 0.02 | `steady-tre-flip_015831.mp4` |
+| steady ollie | 16245 | 1 | 9/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_016245.mp4` |
+| steady tre flip | 16245 | 1 | 6/20 | 12/20 | 20/20 | 25.6 cm | 0.03 | `steady-tre-flip_016245.mp4` |
+| steady ollie | 16659 | 1 | 12/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady-ollie_016659.mp4` |
+| steady tre flip | 16659 | 1 | 12/20 | 18/20 | 20/20 | 25.5 cm | 0.03 | `steady-tre-flip_016659.mp4` |
+| steady ollie | 17074 | 1 | 13/20 | 20/20 | 20/20 | 17.2 cm | 0.02 | `steady-ollie_017074.mp4` |
+| steady tre flip | 17074 | 1 | 13/20 | 19/20 | 20/20 | 25.4 cm | 0.03 | `steady-tre-flip_017074.mp4` |
+| steady ollie | 17487 | 1 | 14/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_017487.mp4` |
+| steady tre flip | 17487 | 1 | 7/20 | 17/20 | 20/20 | 25.2 cm | 0.03 | `steady-tre-flip_017487.mp4` |
+| steady ollie | 17901 | 1 | 14/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_017901.mp4` |
+| steady tre flip | 17901 | 1 | 9/20 | 17/20 | 20/20 | 25.1 cm | 0.03 | `steady-tre-flip_017901.mp4` |
+| steady ollie | 18311 | 1 | 13/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady-ollie_018311.mp4` |
+| steady tre flip | 18311 | 1 | 5/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady-tre-flip_018311.mp4` |
+| both_skips ollie | 13688 | 2 | 20/20 | 20/20 | 20/20 | 17.3 cm | 0.01 | `both_skips-ollie_013688.mp4` |
+| both_skips tre flip | 13688 | 2 | 15/20 | 15/20 | 20/20 | 25.3 cm | 0.02 | `both_skips-tre-flip_013688.mp4` |
+| steady ollie | 18645 | 1 | 9/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady-ollie_018645.mp4` |
+| steady tre flip | 18645 | 1 | 8/20 | 20/20 | 20/20 | 24.9 cm | 0.03 | `steady-tre-flip_018645.mp4` |
+| both_skips ollie | 14095 | 2 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_014095.mp4` |
+| both_skips tre flip | 14095 | 2 | 16/20 | 16/20 | 20/20 | 25.7 cm | 0.03 | `both_skips-tre-flip_014095.mp4` |
+| steady_skips ollie | 18885 | 1 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_018885.mp4` |
+| steady_skips tre flip | 18885 | 1 | 3/20 | 19/20 | 20/20 | 24.7 cm | 0.02 | `steady_skips-tre-flip_018885.mp4` |
+| both_skips ollie | 14502 | 1 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_014502.mp4` |
+| both_skips tre flip | 14502 | 1 | 11/20 | 16/20 | 20/20 | 25.6 cm | 0.03 | `both_skips-tre-flip_014502.mp4` |
+| steady_skips ollie | 19290 | 1 | 11/20 | 20/20 | 20/20 | 17.2 cm | 0.01 | `steady_skips-ollie_019290.mp4` |
+| steady_skips tre flip | 19290 | 1 | 5/20 | 17/20 | 20/20 | 25.0 cm | 0.02 | `steady_skips-tre-flip_019290.mp4` |
+| both_skips ollie | 14910 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.02 | `both_skips-ollie_014910.mp4` |
+| both_skips tre flip | 14910 | 1 | 6/20 | 13/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_014910.mp4` |
+| steady_skips ollie | 19687 | 1 | 19/20 | 20/20 | 20/20 | 17.1 cm | 0.01 | `steady_skips-ollie_019687.mp4` |
+| steady_skips tre flip | 19687 | 1 | 3/20 | 16/20 | 20/20 | 25.1 cm | 0.03 | `steady_skips-tre-flip_019687.mp4` |
+| both_skips ollie | 15305 | 1 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_015305.mp4` |
+| both_skips tre flip | 15305 | 1 | 18/20 | 19/20 | 20/20 | 24.8 cm | 0.03 | `both_skips-tre-flip_015305.mp4` |
+| steady_skips ollie | 20079 | 1 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_020079.mp4` |
+| steady_skips tre flip | 20079 | 1 | 7/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady_skips-tre-flip_020079.mp4` |
+| both_skips ollie | 15697 | 1 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_015697.mp4` |
+| both_skips tre flip | 15697 | 1 | 12/20 | 14/20 | 20/20 | 25.1 cm | 0.03 | `both_skips-tre-flip_015697.mp4` |
+| steady_skips ollie | 20470 | 1 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_020470.mp4` |
+| steady_skips tre flip | 20470 | 1 | 3/20 | 17/20 | 20/20 | 24.9 cm | 0.03 | `steady_skips-tre-flip_020470.mp4` |
+| both_skips ollie | 16090 | 1 | 19/20 | 20/20 | 20/20 | 16.8 cm | 0.01 | `both_skips-ollie_016090.mp4` |
+| both_skips tre flip | 16090 | 1 | 12/20 | 18/20 | 20/20 | 25.5 cm | 0.04 | `both_skips-tre-flip_016090.mp4` |
+| steady_skips ollie | 20861 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady_skips-ollie_020861.mp4` |
+| steady_skips tre flip | 20861 | 1 | 2/20 | 19/20 | 20/20 | 24.9 cm | 0.04 | `steady_skips-tre-flip_020861.mp4` |
+| both_skips ollie | 16482 | 1 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_016482.mp4` |
+| both_skips tre flip | 16482 | 1 | 17/20 | 20/20 | 20/20 | 25.6 cm | 0.02 | `both_skips-tre-flip_016482.mp4` |
+| steady_skips ollie | 21251 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `steady_skips-ollie_021251.mp4` |
+| steady_skips tre flip | 21251 | 1 | 5/20 | 20/20 | 20/20 | 25.0 cm | 0.04 | `steady_skips-tre-flip_021251.mp4` |
+| both_skips ollie | 16874 | 1 | 20/20 | 20/20 | 20/20 | 16.9 cm | 0.01 | `both_skips-ollie_016874.mp4` |
+| both_skips tre flip | 16874 | 1 | 14/20 | 18/20 | 20/20 | 25.8 cm | 0.02 | `both_skips-tre-flip_016874.mp4` |
+| steady_skips ollie | 21643 | 1 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_021643.mp4` |
+| steady_skips tre flip | 21643 | 1 | 6/20 | 19/20 | 20/20 | 25.0 cm | 0.04 | `steady_skips-tre-flip_021643.mp4` |
+| both_skips ollie | 17266 | 1 | 20/20 | 20/20 | 20/20 | 16.5 cm | 0.01 | `both_skips-ollie_017266.mp4` |
+| both_skips tre flip | 17266 | 1 | 16/20 | 18/20 | 20/20 | 26.0 cm | 0.03 | `both_skips-tre-flip_017266.mp4` |
+| steady_skips ollie | 22035 | 1 | 19/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022035.mp4` |
+| steady_skips tre flip | 22035 | 1 | 4/20 | 20/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022035.mp4` |
+| both_skips ollie | 17657 | 1 | 20/20 | 20/20 | 20/20 | 16.6 cm | 0.02 | `both_skips-ollie_017657.mp4` |
+| both_skips tre flip | 17657 | 1 | 16/20 | 18/20 | 20/20 | 25.9 cm | 0.04 | `both_skips-tre-flip_017657.mp4` |
+| steady_skips ollie | 22427 | 1 | 19/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022427.mp4` |
+| steady_skips tre flip | 22427 | 1 | 3/20 | 19/20 | 20/20 | 25.1 cm | 0.04 | `steady_skips-tre-flip_022427.mp4` |
+| both_skips ollie | 18048 | 1 | 20/20 | 20/20 | 20/20 | 16.8 cm | 0.02 | `both_skips-ollie_018048.mp4` |
+| both_skips tre flip | 18048 | 1 | 13/20 | 20/20 | 20/20 | 25.4 cm | 0.03 | `both_skips-tre-flip_018048.mp4` |
+| steady_skips ollie | 22818 | 1 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_022818.mp4` |
+| steady_skips tre flip | 22818 | 1 | 19/20 | 19/20 | 20/20 | 25.0 cm | 0.03 | `steady_skips-tre-flip_022818.mp4` |
+| both_skips ollie | 18440 | 1 | 20/20 | 20/20 | 20/20 | 16.7 cm | 0.01 | `both_skips-ollie_018440.mp4` |
+| both_skips tre flip | 18440 | 1 | 18/20 | 18/20 | 20/20 | 25.6 cm | 0.04 | `both_skips-tre-flip_018440.mp4` |
+| steady_skips ollie | 23208 | 2 | 20/20 | 20/20 | 20/20 | 17.0 cm | 0.01 | `steady_skips-ollie_023208.mp4` |
+| steady_skips tre flip | 23208 | 2 | 20/20 | 20/20 | 20/20 | 25.1 cm | 0.03 | `steady_skips-tre-flip_023208.mp4` |

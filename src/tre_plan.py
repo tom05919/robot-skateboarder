@@ -14,10 +14,12 @@ import numpy as np
 from .board import WHEELS
 from .events import flight, score, turned
 from .g1 import build
-from .ride import HZ, SUBSTEPS, trial
+from .ride import HZ, START, SUBSTEPS, trial
+from .stand_up import fade, stand_up
 
 PLAN, BODY = "assets/tre_plan.npz", "assets/tre.npz"
 FPS = HZ // SUBSTEPS
+FLAT = 7  # Frames from touchdown until both feet are flat on the deck.
 BLIND_S = 1.  # The plan is a blind replay and lasts 1.4 s after touchdown, so it cannot take the scorer's full ride-away check.
 
 
@@ -45,7 +47,10 @@ def replay(plan):
 
 
 def reference(plan, lead, ride):
-    """Roll in, do the planned trick, and roll away holding the last pose. Same layout as src.reference, plus exact speeds and commands."""
+    """Roll in, do the planned trick, stand up and roll away. Same layout as src.reference, plus exact speeds and commands.
+
+    The plan is used until both feet are flat after landing. It then sinks into a deep backward lean, because its search only
+    had to survive one second, so from there the rider stands up instead."""
     r, trace, q, v = replay(plan)
     if score(trace, "tre flip", BLIND_S) != "tre flip":  # The plan is blind, so another MuJoCo version can break it.
         raise RuntimeError(f"The plan does not land in MuJoCo {mj.__version__}. Write the reference with the version in requirements.txt.")
@@ -64,18 +69,24 @@ def reference(plan, lead, ride):
         for x in (0, root):
             Q[i, x] -= speed * max(hold - i, 0) / FPS
     Q[a:a + n], V[a:a + n], U[a:a + n] = q, v, plan["target"]
-    along = (q[-1, :2] - q[-26, :2]) / 25  # Average over half a second, because the board wiggles under the rider.
-    for i in range(a + n, total):
-        Q[i] = q[-1]
-        for x in (0, root):
-            Q[i, x:x + 2] += along * (i - a - n + 1)
+    speed_out = np.linalg.norm(q[-1, :2] - q[-26, :2]) * FPS / 25  # Average over half a second, because the board wiggles under the rider.
+    takeoff, touchdown = (a + s / SUBSTEPS for s in flight(trace))
+    k = int(np.ceil(touchdown)) + FLAT
+    Q[k:] = stand_up(m, Q[k:a + n].copy(), total - k, speed_out)
+    V[k + 1:] = np.nan  # Only the plan's own part has exact speeds.
+    # Motors are springs, so a command leads the pose. Fade that lead from the plan's to what holds the riding stance.
+    calm = np.load(START)
+    hold_lead = calm["target"] - calm["qpos"][r.qadr]
+    for i in range(k, a + n - 1):
+        s = fade((i - k) / FPS, 1.)
+        U[i] = Q[i + 1, r.qadr] + (1 - s) * (plan["target"][i - a] - q[i + 1 - a, r.qadr]) + s * hold_lead
+    U[a + n - 1:] = np.nan
     step = lambda flag: np.concatenate([[flag[0]], flag.reshape(n, SUBSTEPS).any(1)[:-1]])  # What happened on the way to each state.
     on = {}
     for name, flag in (("front_on", trace.front_foot), ("rear_on", trace.rear_foot), ("tail_down", trace.tail_ground), ("wheels_down", trace.wheels)):
         x = np.full(total, name != "tail_down")
-        x[a:a + n] = step(flag)
+        x[a:k + 1] = step(flag)[:k + 1 - a]
         on[name] = x
-    takeoff, touchdown = (a + s / SUBSTEPS for s in flight(trace))
     foot = np.ones((total, 2))  # How much each foot's place on the deck matters. Not at all in the air, until just before its catch.
     for i, name in enumerate(("front_on", "rear_on")):
         k = np.arange(total)

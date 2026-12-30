@@ -9,7 +9,7 @@
 | Item | Current state |
 | --- | --- |
 | Snapshot | **M1 to M4 are done, and M5 is close** (2026-12-29). One policy lands both the ollie and the tre flip without ever seeing the board's state. On 60 practice starts each, `both_skips` iteration 16,482 landed 60 ollies and 54 tre flips. It has not had the 100 normal and 100 disturbed starts yet. |
-| Next task | Get the owner's decision on the [scorer change](TRAINING_LOG.md#is-the-judging-sound). Then compare the saves of runs 23 to 25 on at least 60 practice starts, give the best one the full test on both tricks, render the final video on an Adroit GPU, and add the tre flip to the demo. |
+| Next task | Get the owner's approval of the [new landing](TRAINING_LOG.md#standing-up-after-the-tre-flip), then train on it (`stand.slurm` on Adroit, with `TRE=runs/m5/ref/tre_stand.npz`). Compare all saves on at least 60 practice starts, give the best one the full test on both tricks, render the final video on an Adroit GPU, and add the tre flip to the demo. |
 | Latest evidence | [M1](#m1-results), [M2](#m2-results), [M3 reference](#m3-reference-results) and [M4](#m3-training-and-m4-results) results. Commands are in the README. The current policy and videos are in `runs/m4/final_calm/`, and the first, shaky one in `runs/m4/final/`. Git ignores both. [TRAINING_LOG.md](TRAINING_LOG.md) lists every training run, failed ones included. |
 | Compute | Adroit works, about 4.3 GPU hours used in seven jobs, and the waits were short. The BlinkMimic environment and trainer are in `/scratch/network/$USER/skate`. No Prime Intellect credits spent. |
 | Open choices | Regular or goofy, real truck stiffness and board mass distribution, final speed range, and first usable expert clip. Start regular, left foot forward, for initial diagrams if unspecified. Record the actual stance of each clip. |
@@ -316,7 +316,7 @@ Write the scorer alongside the environment. It reads simulator state and contact
 | Ollie | Board rises, levels out, and stays under the rider. Reject a rider-only jump, unintended spin, or flip. |
 | Tre flip | Measure the signed path from scoop through catch. Require one full backside spin and one full kickflip with overlapping rotation during the same airborne maneuver. Reject extra turns and rotation completed by sliding on the ground. |
 | Catch | Verify feet return to the grip side, with the first catch by touchdown and both feet supported during landing. Count a two-foot catch separately from a stable rollout. |
-| Ride away | Wheels return to the ground, both feet stay aboard, no body part hits the ground, and the rider remains balanced and rolls forward for at least one second. |
+| Ride away | Wheels return to the ground, both feet stay aboard, no other body part touches the board or the ground, and the rider remains balanced and rolls forward for 2.5 seconds. Lapses under 50 ms are forgiven. |
 
 **Rotation checks.** Record orientation at physics rate. Track the nose heading and roll of the deck around its changing long axis continuously. Test unwrapping, coupled motion, and near-vertical nose directions before trusting the labels. Flag ambiguous cases for review. Simply subtracting endpoint angles, summing absolute spin, or adding independent world-axis rotations can miscount the trick. Validate on known orientation sequences for an ollie, pure kickflip, shove-it, correct tre, reversed flip, partial turn, and overrotation. Include a false-positive case that spins forward and then reverses.
 
