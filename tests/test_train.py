@@ -407,6 +407,29 @@ class TrainTests(unittest.TestCase):
         self.assertTrue(any((a != b).any() for a, b in zip(policy, t.pi.parameters())))
         self.assertTrue(all((a == b).all() for a, b in zip(world, t.wm.parameters())))  # Only its own loss may change it.
 
+    def test_a_trained_policy_is_kept_safe(self):
+        args = arguments(["--out", str(self.dir), *SMALL, "--keep", "1000", "--wm-first", "1", "--critic-first", "2"])
+        t = WorldTrainer(Env(self.task, 8, native=True, copies=2), args)
+        copy_of = lambda net: [p.clone() for p in net.parameters()]
+        same = lambda net, old: all((a == b).all() for a, b in zip(old, net.parameters()))
+        policy, critic = copy_of(t.pi), copy_of(t.critic)
+        for _ in range(3):  # The world model alone, then twice with the critic.
+            t.iterate()
+        self.assertTrue(same(t.pi, policy) and not same(t.critic, critic))
+        t.iterate()
+        self.assertFalse(same(t.pi, policy))
+        self.assertNotIn("old", t.parts())
+        t.remember()
+        self.assertIn("old", t.parts())
+        old = copy_of(t.old)
+        with torch.no_grad():  # Once it has strayed on flat ground, a strong pull brings it back.
+            t.pi.dec[-1].bias += .3
+        drift = [float(t.learn_policy()["drift"]) for _ in range(40)]
+        self.assertGreater(drift[0], 1.)
+        self.assertLess(drift[-1], .5 * drift[0])
+        self.assertTrue(same(t.old, old))
+        self.assertEqual(float(t.flat.mean()), 1.)  # This clip is on flat ground.
+
     def test_windows_stop_at_episode_ends(self):
         args = arguments(["--out", str(self.dir), *SMALL])
         t = WorldTrainer(Env(self.task, 8, native=True, copies=2), args)

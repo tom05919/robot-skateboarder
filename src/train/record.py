@@ -89,7 +89,7 @@ def one(path, run, file, attempts, pool, trick, clips=True):
            "shake_rad_s": round(float(np.median(shakes)), 3) if shakes else None, "first_result": results[0]["result"]}
     early = [r["shake_before"] for r in results if r["shake_before"] is not None]
     row["shake_before_rad_s"] = round(float(np.median(early)), 3) if early else None
-    row["clip"] = f"{run.replace(' ', '-')}_{row['iteration']:06d}.mp4"
+    row["clip"] = f"{run.replace(' ', '-')}_{row['iteration']:06d}.mp4" if clips else None
     shake = "" if row["shake_rad_s"] is None else f"   shake {row['shake_rad_s']:.2f} rad/s"
     row["results"] = dict(collections.Counter(r["result"] for r in results))
     if clips:

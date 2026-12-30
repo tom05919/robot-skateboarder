@@ -53,6 +53,9 @@ def arguments(argv=None):
     group.add_argument("--buffer", type=int, default=1000, help="control steps kept per world")
     group.add_argument("--warmup", type=int, default=64, help="control steps before any update")
     group.add_argument("--wm-first", type=int, default=200, help="iterations that train only the world model")
+    group.add_argument("--critic-first", type=int, default=0, help="iterations after those that also train the critic, still leaving the policy alone")
+    group.add_argument("--pi-lr", type=float, help="step size for the policy, if it should differ from --lr")
+    group.add_argument("--keep", type=float, default=0., help="how strongly a policy given with --init keeps its behaviour on flat ground while it learns stairs")
     group.add_argument("--sim-steps", type=int, default=1, help="control steps per iteration")
     group.add_argument("--ema", type=float, default=.995, help="how slowly the saved policy follows the one being trained")
     group.add_argument("--vary", type=float, default=0., help="share of worlds that also make large, slow leg changes")
@@ -114,6 +117,8 @@ def train(args):
     if source:
         if source["algo"] != args.algo:
             raise ValueError(f"Checkpoint was trained with {source['algo']}")
+        if old and "old" in old["parts"]:
+            trainer.remember()
         for name, part in trainer.parts().items():
             if old or not (name.startswith("opt") or name in args.fresh.split(",")):
                 try:
@@ -125,13 +130,15 @@ def train(args):
     if old:
         for name, part in trainer.parts().items():
             for g in part.param_groups if name.startswith("opt") else ():
-                g["lr"] = args.lr
+                g["lr"] = args.pi_lr or args.lr if name == "opt_pi" else args.lr
         start, steps, trainer.count, trainer.updates = old["iteration"], old["steps"], old["count"], old["count"]
         if len(old["env"]["lost"]) == len(env.lost):  # Where attempts tend to fail. A longer clip starts that record afresh.
             env.lost.copy_(old["env"]["lost"]), env.seen.copy_(old["env"]["seen"])
         say(f"resumed at iteration {start}. The replay buffer and simulator states start fresh.")
     elif source:
         say(f"networks taken from {args.init}")
+        if args.keep:
+            trainer.remember()
     env.report()
 
     def checkpoint(i):

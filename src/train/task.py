@@ -139,7 +139,7 @@ class Task:
         over = torch.where(flips, off, (.2 - s.bR[..., 2, 2]) / .04)
         round_ = torch.where(flips, off, (gap2(heading(s.bR), heading(g.bR[f])) - .75) / .1)
         return torch.stack((
-            ((s.p[..., 2] - g.p[f][..., 2]).abs() - .25) / .02,                   # Rider too low or too high.
+            ((s.p[..., 2] - g.p[f][..., 2]).abs() - .25 - self.ref.slack[f]) / .02,                 # Rider too low or too high.
             ((s.R[..., 2, 2] - g.R[f][..., 2, 2]).abs() - .4) / .04,              # Rider tipping over.
             (reach.amax(-1) - .25) / .02,                                         # A foot far from its place on the deck.
             over,                                                                 # Board on its side or upside down.

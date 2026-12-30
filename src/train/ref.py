@@ -12,6 +12,7 @@ AHEAD = (1, 2, 3, 4, 6, 8, 12, 16)  # Future reference frames shown to the polic
 # Largest random change to a starting state. Metres, radians, and per second.
 NOISE = {"legs": .03, "upper": .06, "joint_speed": .2, "tilt": .03, "stance_x": .015, "stance_y": .01, "stance_yaw": .04,
          "speed": .2, "drift": .05, "spin": .2, "early": .06}
+LATE = .05  # Seconds. Down stairs everything falls fast, so being this early or late must not end an attempt in the air.
 
 
 def rates(x, forward, backward):
@@ -114,6 +115,10 @@ class Ref:
         each = lambda x: torch.full((self.T,), x, device=dev)
         self.flips, self.last = each(not level), each(self.T - 1)
         self.pops, self.catches, self.lands, self.misses, self.clear_misses = (each(x) for x in (self.pop, self.catch, self.land, self.miss, self.miss_clear))
+        fall = torch.relu(-s.bv[:, 2]) * bool(self.stairs)
+        self.slack = LATE * torch.nn.functional.max_pool1d(fall[None, None], 7, 1, 3)[0, 0]  # Also a few frames around the landing.
+        self.misses, self.clear_misses = self.misses + self.slack, self.clear_misses + self.slack
+        self.host = State(*(x.cpu() for x in s))  # Starts are prepared one by one, which is slow if every number comes from the GPU.
         self.firsts, self.clips, self.tricks = torch.zeros(1, dtype=torch.long, device=dev), torch.tensor([n], device=dev), [self.name]
 
     def place(self, s, links):
@@ -138,8 +143,8 @@ class Ref:
 
     def start(self, frame, rng, scale=1.0):
         """A physically usable simulator state near one reference frame, plus the random changes that were made."""
-        b, m, s = self.body, self.body.m, self.S
-        pick = lambda x: x[frame].cpu().numpy().astype(float)
+        b, m, s = self.body, self.body.m, self.host
+        pick = lambda x: x[frame].numpy().astype(float)
         u = lambda k, size=None: scale * NOISE[k] * rng.uniform(-1, 1, size)
         q, v = np.zeros(m.nq), np.zeros(m.nv)
         legs = np.arange(29) < 12
@@ -215,7 +220,7 @@ class Refs(Ref):
         sizes = [p.T for p in parts]
         begin = np.cumsum([0] + sizes[:-1]).tolist()
         self.raw, self.T, self.begin = [p.raw for p in parts], sum(sizes), begin
-        for k in ("sole_p", "sole_R", "trust", "on", "on_lo", "on_hi", "strike", "clear", "act", "goal", "flips", "misses", "clear_misses"):
+        for k in ("sole_p", "sole_R", "trust", "on", "on_lo", "on_hi", "strike", "clear", "act", "goal", "flips", "misses", "clear_misses", "slack"):
             setattr(self, k, torch.cat([getattr(p, k) for p in parts]))
         for k in ("next", "last", "pops", "catches", "lands"):
             setattr(self, k, torch.cat([getattr(p, k) + b for p, b in zip(parts, begin)]))

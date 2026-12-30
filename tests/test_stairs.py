@@ -142,6 +142,22 @@ class TrainingTests(unittest.TestCase):
                 torch.testing.assert_close(r.goal[a], base.goal[b], atol=2e-2, rtol=0)
 
     @unittest.skipUnless(all(p.exists() for p in CLIPS), "Write them with src.stair_clips")
+    def test_a_little_early_is_not_lost_but_rolling_off_is(self):
+        clips = [Ref(str(p), self.body, world=True) for p in CLIPS]
+        for r, task in [(r, Task(self.body, r)) for r in clips]:
+            with self.subTest(r.name):
+                falling = range(int(r.S.bp[:, 2].argmax()) + 2, r.land - 2)
+                at = lambda f: r.S.map(lambda x: x[f][None])
+                for f in falling:
+                    for off in (-2, 2):
+                        g = f + off
+                        margins = task.lost(at(g), r.on[g][None], torch.tensor([f]))[0]
+                        self.assertLess(float(margins[[0, 4, 5]].max()), 0, (f, off, margins))
+                top = int(r.S.bp[:, 2].argmax())  # Without a pop the board is still at platform height here.
+                s = at(top)
+                s = s._replace(bp=s.bp * torch.tensor([1., 1, 0]) + torch.tensor([0, 0, float(r.S.bp[0, 2])]))
+                self.assertGreater(float(task.lost(s, r.on[0][None], torch.tensor([top])).max()), 0)
+
     def test_cue_comes_at_the_right_moment(self):
         """However fast it rolls in, a start is placed so that the pop happens near the same spot."""
         r = Ref(str(CLIPS[2]), self.body, world=True)

@@ -15,7 +15,7 @@ def table():
     out = ["| Run | Iteration | Rule | Landed | Never fell | Tail strikes | Clearance | Shake | Clip |", "| --- | --- | --- | --- | --- | --- | --- | --- | --- |"]
     for r in rows.values():
         n, shake = r["attempts"], "fell" if r["shake_rad_s"] is None else f"{r['shake_rad_s']:.2f}"
-        out.append(f"| {r['run']} | {r['iteration']} | {r.get('rule', 1)} | {r['landed']}/{n} | {r['still_up']}/{n} | {r['strikes']}/{n} | {r['clearance_cm']} cm | {shake} | `{r['clip']}` |")
+        out.append(f"| {r['run']} | {r['iteration']} | {r.get('rule', 1)} | {r['landed']}/{n} | {r['still_up']}/{n} | {r['strikes']}/{n} | {r['clearance_cm']} cm | {shake} | {'`' + r['clip'] + '`' if r['clip'] else 'not filmed'} |")
     text = LOG.read_text()
     LOG.write_text(text[:text.index(MARK)] + MARK + "\n\n" + "\n".join(out) + "\n")
 

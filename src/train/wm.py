@@ -63,7 +63,7 @@ class WorldTrainer:
         self.wm = World(t.feature_dim, env.xi.shape[-1], args.wm_hidden).to(dev)
         self.critic = Critic(t.critic_dim).to(dev)
         fused = {"fused": True} if dev.startswith("cuda") else {}
-        self.opt_pi = torch.optim.Adam(self.pi.parameters(), args.lr, betas=(.9, .95), **fused)
+        self.opt_pi = torch.optim.Adam(self.pi.parameters(), args.pi_lr or args.lr, betas=(.9, .95), **fused)
         self.opt_wm = torch.optim.Adam(self.wm.parameters(), args.lr, **fused)
         self.opt_v = torch.optim.Adam(self.critic.parameters(), args.lr, **fused)
         self.buffer = Buffer(args.buffer, env.n, dev)
@@ -73,13 +73,19 @@ class WorldTrainer:
         self.vary = (torch.rand(env.n, device=dev) < args.vary)[:, None] & ~env.probe[:, None]
         self.size = torch.rand(env.n, 1, device=dev) * .5 * .26 / env.body.alpha * (torch.arange(29, device=dev) < 15)
         self.sway = torch.zeros(env.n, 29, device=dev)
-        self.count, self.updates = 0, 0
+        self.count, self.updates, self.old = 0, 0, None
+        flat = [torch.full((p.T,), not p.stairs, device=dev) for p in getattr(self.ref, "parts", [self.ref])]
+        self.flat = torch.cat(flat).float()  # Which target frames are tricks on flat ground.
         # Not `judge`. Its compiled gradient is NaN on the GPU (torch 2.9), though it is fine uncompiled.
         compiled = ("predict", "dream") if args.compile else []
         for name in ("predict", "dream", "judge", "view"):
             fn = getattr(self, "_" + name)
             setattr(self, name, torch.compile(fn, dynamic=False) if name in compiled else fn)
         self.collect(max(WINDOW + 1, args.warmup))
+
+    def remember(self):
+        """Keep a copy of the policy as it is now, so that it can go on doing on flat ground what it already does well."""
+        self.old = copy.deepcopy(self.ema).requires_grad_(False)
 
     @torch.no_grad()
     def collect(self, steps):
@@ -137,10 +143,12 @@ class WorldTrainer:
     def _view(self, s, f, xi):
         return self.task.critic(s, f, xi)
 
-    def learn_policy(self):
+    def learn_policy(self, move=True):
+        """Improve the policy in imagination, then the critic. With `move` off only the critic learns, so that a trained policy is not led by an untrained one."""
         s, before, f, w, past, past_before = self.buffer.starts(self.args.pi_batch)
         xi, batch = self.env.xi[w], len(f)
         history = self.task.observe(past, past_before)
+        first = history
         self.wm.requires_grad_(False), self.critic.requires_grad_(False)
         states, touches, frames, acts, befores = [s], [], [f], [], []
         for _ in range(HORIZON):
@@ -155,12 +163,16 @@ class WorldTrainer:
             gain = gain + GAMMA ** k * alive * reward[k]
             alive = alive * (1 - fade[k])
         gain = gain + GAMMA ** HORIZON * alive * self.critic(self.view(s, f, xi))
-        size = self.descend(self.opt_pi, self.pi, -gain.mean())
+        drift = torch.zeros((), device=self.env.device)
+        if self.old is not None:
+            go = lambda pi: pi(first, self.ref.goal[frames[0]], self.ref.act[frames[0]])
+            drift = (self.flat[frames[0]] * ((go(self.pi) - go(self.old)) ** 2).sum(-1)).mean()
+        size = self.descend(self.opt_pi, self.pi, self.args.keep * drift - gain.mean()) if move else torch.zeros((), device=self.env.device)
         self.wm.requires_grad_(True), self.critic.requires_grad_(True)
         with torch.no_grad():
             riding = self.task.riding[torch.cat(frames[1:])]
             shake = ((torch.cat(acts) - torch.cat(befores)) ** 2).sum(-1)[riding].mean()
-            self.updates += 1  # A short average at first, so the untrained start does not linger.
+            self.updates += move  # A short average at first, so the untrained start does not linger.
             torch._foreach_lerp_(list(self.ema.parameters()), list(self.pi.parameters()), 1 - min(self.args.ema, self.updates / (self.updates + 10)))
             for a, b in zip(self.ema.buffers(), self.pi.buffers()):
                 a.copy_(b)
@@ -178,7 +190,7 @@ class WorldTrainer:
             for rows in torch.randperm(len(target), device=self.env.device).chunk(4):
                 loss = F.mse_loss(self.critic(x[rows]), target[rows])
                 self.descend(self.opt_v, self.critic, loss)
-        return {"dream_reward": reward.mean() / STEP, "dream_alive": alive.detach().mean(), "shake": shake, "pi_grad": size, "value_loss": loss.detach()}
+        return {"dream_reward": reward.mean() / STEP, "dream_alive": alive.detach().mean(), "shake": shake, "pi_grad": size, "value_loss": loss.detach(), "drift": drift.detach()}
 
     def iterate(self):
         self.collect(self.args.sim_steps)
@@ -187,11 +199,11 @@ class WorldTrainer:
         self.count += 1
         if self.count > self.args.wm_first:
             for _ in range(self.args.pi_updates):
-                out.update(self.learn_policy())
+                out.update(self.learn_policy(self.count > self.args.wm_first + self.args.critic_first))
         return out
 
     def parts(self):
-        return {"pi": self.pi, "ema": self.ema, "wm": self.wm, "critic": self.critic, "opt_pi": self.opt_pi, "opt_wm": self.opt_wm, "opt_v": self.opt_v}
+        return {"pi": self.pi, "ema": self.ema, "wm": self.wm, "critic": self.critic, "opt_pi": self.opt_pi, "opt_wm": self.opt_wm, "opt_v": self.opt_v} | ({"old": self.old} if self.old else {})
 
     def deployed(self):
         return self.ema
