@@ -66,6 +66,9 @@ def main():
     print(f"physics: {full.ngeom} shapes to {small.ngeom}, mass {full.body_mass.sum():.4f} and {small.body_mass.sum():.4f} kg, largest pose difference over a tre flip "
           f"{same(full, small, z['tre flip.start_q'], z['tre flip.start_v'], act):.2e}")
     mj.mj_saveModel(small, str(OUT / "physics.mjb"), None)
+    file, home = OUT / "physics.mjb", str(Path.cwd()).encode()  # MuJoCo stores where the model was built, which is nobody else's business.
+    file.write_bytes(file.read_bytes().replace(home, b"." * len(home)))
+    assert b"/Users" not in file.read_bytes() and mj.MjModel.from_binary_path(str(file)).nq == small.nq
     data, index = bytearray(), {}
 
     def put(name, x, kind):
