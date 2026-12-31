@@ -115,10 +115,11 @@ const mesh = () => paint(64, 64, (x, w, h) => {
   x.stroke();
 }, [PERIOD * 5, 11]);
 
-export function sky(top, bottom) {
+export function sky(top, bottom, middle) {
   return paint(4, 256, (x, w, h) => {
     const g = x.createLinearGradient(0, 0, 0, h);
     g.addColorStop(0, top);
+    if (middle) g.addColorStop(.32, middle);
     g.addColorStop(0.62, bottom);
     x.fillStyle = g;
     x.fillRect(0, 0, w, h);

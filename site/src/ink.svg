@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="900" viewBox="0 0 900 900">
+  <defs>
+    <pattern id="dots" width="10" height="10" patternUnits="userSpaceOnUse" patternTransform="rotate(28)">
+      <circle cx="5" cy="5" r="3.9" fill="white"/>
+    </pattern>
+    <linearGradient id="fade" x1="0" x2=".9" y1="1" y2="0">
+      <stop offset=".15" stop-color="black"/>
+      <stop offset=".39" stop-color="white"/>
+    </linearGradient>
+    <mask id="mesh"><rect width="900" height="900" fill="url(#dots)"/><rect width="900" height="900" fill="url(#fade)" style="mix-blend-mode:screen"/></mask>
+    <filter id="edge" x="-10%" y="-10%" width="120%" height="120%">
+      <feTurbulence type="fractalNoise" baseFrequency=".07" numOctaves="3" result="grain"/>
+      <feDisplacementMap in="SourceGraphic" in2="grain" scale="14" xChannelSelector="R" yChannelSelector="G"/>
+    </filter>
+  </defs>
+  <g mask="url(#mesh)" fill="#204efa">
+    <circle cx="450" cy="450" r="420" filter="url(#edge)"/>
+  </g>
+</svg>

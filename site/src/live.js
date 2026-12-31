@@ -11,12 +11,23 @@ const EDGE = -6.5;  // Rolling on the platform, the robot is moved back before t
 const $ = (id) => document.querySelector(id);
 
 export function live(base) {
-  const canvas = $("#live"), verdict = $("#verdict"), view = $(".skate-view"), arrow = $("#arrow"), buttons = { "tre flip": $("#do-tre"), ollie: $("#do-ollie") };
+  const canvas = $("#live"), verdict = $("#verdict"), reset = $("#reset-run"), pulse = $("#push"), buttons = { "tre flip": $("#do-tre"), ollie: $("#do-ollie") };
   const picture = new Picture(canvas, { shadow: 4 }), riders = new Riders(picture.scene, 1);
   let world, judge, before, now, owed = 0, last = 0, seen = false, tries = 0, landed = 0, cue = Infinity, busy = false, down = false, shown = 1, eye = null;
+  let fisheye = true, watchUntil = 0;
+  const lens = $("#live-lens");
+  lens.onclick = () => {
+    fisheye = !fisheye;
+    lens.querySelector("span").textContent = fisheye ? "Fisheye" : "Classic";
+    lens.title = fisheye ? "Switch to classic lens" : "Switch to fisheye lens";
+    eye = null;
+  };
   let stairs = 0, steps = null, high = 0;  // How many stairs, their picture, and how high the robot is standing.
 
-  const named = (trick) => (stairs ? `${trick} down ${stairs}` : trick), say = (text) => (verdict.textContent = text);
+  const named = (trick) => (stairs ? `${trick} down ${stairs}` : trick), say = (text, state = "ready") => {
+    verdict.textContent = text;
+    verdict.dataset.state = state;
+  };
 
   async function load() {
     try {
@@ -24,9 +35,10 @@ export function live(base) {
         fetch(`${base}policy.bin`).then((r) => r.arrayBuffer()), fetch(`${base}physics.mjb`).then((r) => r.arrayBuffer())]);
       world = new World(await start({ locateFile: () => wasm }), new Uint8Array(physics), unpack(facts, bytes));
       judge = new Judge(world);
-      ride("ollie");
+      ride("ollie", stairs ? 6 : undefined);
+      reset.disabled = false;
       for (const b of Object.values(buttons)) b.disabled = false;
-      say("");
+      say("Ready");
     } catch (error) {
       console.error(error);
       say("The physics didn't load. Refresh to try again");
@@ -42,28 +54,40 @@ export function live(base) {
     if (stairs) eye = null;
     before = now = Float64Array.from(q);
     down = false;
+    watchUntil = 0;
     cue = Infinity;
   }
 
   function go(trick) {
-    if (!world) return;
+    if (!world || busy) return;
     // An ollie starts from the riding stance, so it can follow straight on. A tre flip needs its own stance, so the robot sets up again.
-    if (trick === "ollie" && !stairs && !busy && !down) world.policy.ready("ollie");
+    if (trick === "ollie" && !stairs && !down) world.policy.ready("ollie");
     else ride(trick);
+    watchUntil = 0;
     judge.start(trick, stairs);
     busy = true;
     cue = stairs ? "at the edge" : world.time + (trick === "ollie" ? 0.12 : 0.3);
-    say("");
+    for (const b of Object.values(buttons)) b.disabled = true;
+    say(trick === "ollie" ? "Ollie…" : "Tre flip…", "active");
   }
 
   function finish(result) {
     busy = false;
+    for (const b of Object.values(buttons)) b.disabled = false;
     tries++;
     const won = result === judge.trick;
     landed += won;
-    say(won ? "Landed" : result[0].toUpperCase() + result.slice(1));
+    say(won ? "Landed" : result[0].toUpperCase() + result.slice(1), won ? "landed" : "miss");
+    tally();
+    if (won) {
+      world.policy.ready("ollie");
+      // Keep watching for a late fall until the original ride-away window ends.
+      watchUntil = world.time + judge.remainingRide;
+    }
+  }
+
+  function tally() {
     $("#tally").textContent = `${landed} of ${tries} landed`;
-    if (won) world.policy.ready("ollie");
   }
 
   function step() {
@@ -76,10 +100,17 @@ export function live(base) {
     now = Float64Array.from(q);
     before ??= now;
     down ||= height < 0.42;
-    if (busy && Math.round(world.time * 50) % 5 === 0) {
-      const result = judge.judge();
+    if (busy && Math.round(world.time * 50) % 2 === 0) {
+      const result = judge.judge({ playground: true });
       if (result) finish(result);
-    } else if (down && !busy && verdict.textContent !== "It fell. Pick a trick to get back on") say("It fell. Pick a trick to get back on");
+      else if (judge.landed && verdict.textContent !== "Rolling out…") say("Rolling out…", "active");
+    } else if (down && !busy && verdict.dataset.state !== "miss") {
+      if (world.time < watchUntil) {
+        landed--;
+        tally();
+      }
+      say("Fell off", "miss");
+    }
   }
 
   function draw(u) {
@@ -91,17 +122,24 @@ export function live(base) {
     }
     const lane = stairs * LANE;
     riders.place(0, q, [0, -lane]);
-    const at = [q[world.root.q] + (stairs && q[0] < 0.6 ? 1.3 : 0), q[world.root.q + 1] - lane];  // Look ahead on the platform, so the edge is seen coming.
-    eye = eye ? [eye[0] + (at[0] - eye[0]) * 0.14, eye[1] + (at[1] - eye[1]) * 0.05] : at;
+    const at = [q[world.root.q] + (stairs && q[0] < 0.6 ? (fisheye ? .55 : 1.3) : 0), q[world.root.q + 1] - lane];  // Look ahead on the platform, so the edge is seen coming.
+    const follow = fisheye ? .43 : .14;
+    eye = eye ? [eye[0] + (at[0] - eye[0]) * follow, eye[1] + (at[1] - eye[1]) * .05] : at;
     picture.spot.follow(eye[0]);
     high += ((eye[0] < 0.4 ? 0.7 * stairs * RISE : 0) - high) * 0.06;
     picture.light(eye);
     const narrow = canvas.clientWidth < 620;
-    picture.look(eye, { distance: stairs ? 9.4 : 8.2, height: 1.7, angle: -84, fov: narrow ? 34 : 27, aim: 1.22 + high });
+    const bend = fisheye ? .42 : 0;
+    if (fisheye) {
+      // Follow the board from just above the ground, ahead of the front truck.
+      const distance = (stairs ? 1.58 : 1.14) + (narrow ? .24 : 0);
+      picture.look(eye, { distance, height: .23 + high, angle: -66,
+        fov: 2 * Math.atan(.87 / (1 - bend)) * 180 / Math.PI, aim: .69 + high });
+    } else picture.look(eye, { distance: stairs ? 7.6 : 6.1, height: 1.24, angle: -82, fov: narrow && stairs ? 35 : 25, aim: .92 + high });
     const want = $("#feel").checked ? 0 : 1;
     shown += Math.sign(want - shown) * Math.min(Math.abs(want - shown), 0.08);
     riders.boards(shown);
-    picture.draw();
+    picture.draw(1, bend);
   }
 
   function frame(time) {
@@ -117,60 +155,56 @@ export function live(base) {
     draw(Math.min(owed / 0.02, 1));
   }
 
-  new IntersectionObserver(([e]) => {
+  new IntersectionObserver(entries => {
+    const e = entries.at(-1);
     if (e.isIntersecting && !seen) {
       seen = true;
       last = performance.now();
       if (!world && !load.started) (load.started = true), load();
       requestAnimationFrame(frame);
     } else if (!e.isIntersecting) seen = false;
-  }, { rootMargin: "300px" }).observe(canvas);
+  }).observe(canvas);
+
+  function restart() {
+    if (!world) return;
+    high = 0.7 * stairs * RISE;
+    busy = false;
+    now = eye = null;
+    ride("ollie", 6);
+    for (const b of Object.values(buttons)) b.disabled = false;
+    say("Ready");
+  }
+  reset.onclick = restart;
 
   for (const input of document.querySelectorAll("input[name=stairs]")) input.addEventListener("change", () => {
     stairs = Number(input.value);
     if (steps) picture.scene.remove(steps);
     picture.scene.add((steps = flight(stairs, picture.spot.concrete)));
-    high = 0.7 * stairs * RISE;
-    busy = false;
-    now = eye = null;
-    if (world) ride("ollie", 6);
-    say("");
+    restart();
   });
   for (const [trick, button] of Object.entries(buttons)) button.addEventListener("click", () => go(trick));
   addEventListener("keydown", (e) => {
-    if (!seen || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (!seen || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return;
     if (e.key === "t" || e.key === "T") go("tre flip");
     if (e.key === "o" || e.key === "O") go("ollie");
   });
 
-  // Drag to shove. Across the picture is along the board, and up the picture is away from the camera.
-  let from = null;
-  const point = (e) => {
-    const r = canvas.getBoundingClientRect();
-    return [e.clientX - r.left, e.clientY - r.top];
-  };
-  const aim = (to) => {
-    const [line, dot] = arrow.children;
-    arrow.classList.toggle("on", !!to);
-    if (!to) return;
-    for (const [k, v] of Object.entries({ x1: from[0], y1: from[1], x2: to[0], y2: to[1] })) line.setAttribute(k, v);
-    dot.setAttribute("cx", to[0]), dot.setAttribute("cy", to[1]);
-  };
-  canvas.addEventListener("pointerdown", (e) => {
-    if (!world) return;
-    from = point(e);
-    canvas.setPointerCapture(e.pointerId);
+  // A tap pushes the torso across the board for 100 ms, even in slow motion.
+  function push(event) {
+    if (!world || down) return;
+    watchUntil = 0; // A new push after a landing is a separate balance challenge.
+    world.shove([0, 40, 0]);
+    const rect = canvas.getBoundingClientRect();
+    pulse.style.left = (event.detail ? event.clientX - rect.left : rect.width / 2) + "px";
+    pulse.style.top = (event.detail ? event.clientY - rect.top : rect.height / 2) + "px";
+    const motion = !matchMedia("(prefers-reduced-motion: reduce)").matches;
+    pulse.animate([{ opacity: 1, scale: motion ? .45 : 1 }, { opacity: 0, scale: 1 }], { duration: 380 });
+  }
+  canvas.addEventListener("click", push);
+  canvas.addEventListener("keydown", (event) => {
+    if (event.key === " " || event.key === "Enter") {
+      event.preventDefault();
+      if (!event.repeat) canvas.click();
+    }
   });
-  canvas.addEventListener("pointermove", (e) => from && aim(point(e)));
-  canvas.addEventListener("pointerup", (e) => {
-    if (!from) return;
-    const to = point(e), dx = to[0] - from[0], dy = from[1] - to[1], long = Math.hypot(dx, dy);
-    aim(null);
-    from = null;
-    if (long < 12) return;
-    const newtons = Math.min(110, long * 0.4);
-    world.shove([(dx / long) * newtons, (dy / long) * newtons, 0]);
-    if (!busy && !down) say(`Shoved with ${Math.round(newtons)} newtons`);
-  });
-  canvas.addEventListener("pointercancel", () => (aim(null), (from = null)));
 }

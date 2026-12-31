@@ -3,6 +3,8 @@ import { RISE } from "./stairs.js";
 
 const HZ = 1600, TURN = Math.PI / 4, AIR_S = 0.1, GAP_M = 0.05, CATCH_S = 0.1, RIDE_S = 2.5, ROLL = 0.05, LAPSE_S = 0.05, SETUP_S = 0.3, FREE_S = 0.05, REAR_AXLE = 0.199;
 const TURNS = { ollie: [0, 0], "tre flip": [-2 * Math.PI, -2 * Math.PI] };
+// The playground calls the landing promptly. The full test keeps its original ride-away window.
+const PLAY_RIDE_S = .3, PLAY_LAPSE_S = .1;
 const FLAGS = ["front", "rear", "footDown", "bodyDown", "tail", "wheels", "deck", "held", "stairs"];
 
 const runs = (flag, value) => {
@@ -95,10 +97,14 @@ export class Judge {
   }
 
   // The trick's name if it was landed, or what went wrong first. Null while it is too early to say.
-  judge() {
+  judge({ playground = false } = {}) {
     const { log, trick } = this, n = log.vx.length, touching = join(log.wheels.map((w, i) => w || log.tail[i] || log.deck[i]));
     const down = log.footDown.findIndex((f, i) => f || log.bodyDown[i]), first = down < 0 ? Infinity : down;
     const air = runs(touching, false).sort((p, q) => q[1] - q[0] - (p[1] - p[0]))[0];
+    // A bump during the approach isn't the jump. Bound the wait if a push prevents takeoff.
+    if (playground && first === Infinity && (!air || air[1] - air[0] < AIR_S * HZ)) {
+      return n < 4 * HZ ? null : "board never took off";
+    }
     const wait = first === Infinity ? null : "fell";
     if (!air || air[1] - air[0] < 0.02 * HZ) return wait && "fell before the pop";
     const [a, b] = air;
@@ -109,7 +115,9 @@ export class Judge {
     if (first < b) return "came off the board";
     if (this.stairs && log.stairs.slice(a).some(Boolean)) return "hit the stairs";
     if (this.stairs && log.x[a] > REAR_AXLE) return "popped after the edge";
-    const end = b + CATCH_S * HZ + RIDE_S * HZ, at = Math.min(b + CATCH_S * HZ, n - 1);
+    const lapse = playground ? PLAY_LAPSE_S : LAPSE_S;
+    const end = b + CATCH_S * HZ + (playground ? PLAY_RIDE_S : RIDE_S) * HZ;
+    const at = Math.min(b + CATCH_S * HZ, n - 1);
     if (n <= b + CATCH_S * HZ) return null;
     if (trick === "ollie") {
       if (Math.abs(log.spin[b] - log.spin[a]) > TURN || Math.abs(log.flip[b] - log.flip[a]) > TURN) return "the board turned";
@@ -121,17 +129,21 @@ export class Judge {
       const from = Math.max(0, a - SETUP_S * HZ), got = [log.yaw[at] - log.yaw[from], log.flip[at] - log.flip[from]];
       if (got.some((x, i) => Math.abs(x - TURNS[trick][i]) > TURN)) return "the board did not turn all the way";
     }
-    const steady = (flag) => join(flag, LAPSE_S), front = steady(log.front), rear = steady(log.rear);
+    const steady = (flag) => join(flag, lapse), front = steady(log.front), rear = steady(log.rear);
     const both = steady(log.front.map((f, i) => f && log.rear[i])), wheels = steady(log.wheels), roll = steady(log.vx.map((v) => (v >= ROLL ? 1 : 0)));
-    if (n > at + LAPSE_S * HZ && !(front[at] && rear[at])) return "missed the catch";
-    const stop = Math.min(n - Math.ceil(LAPSE_S * HZ), end);
-    if (first <= Math.min(n, end)) return "landed, then fell";
+    if (n > at + lapse * HZ && !(front[at] && rear[at])) return "missed the catch";
+    const stop = Math.min(n - Math.ceil(lapse * HZ), end);
+    if (first <= (playground ? n : Math.min(n, end))) return "landed, then fell";
     for (let i = at; i < stop; i++) {
       if (!both[i] || !wheels[i] || log.up[i] < 0.7) return "landed, then lost it";
       if (log.held[i]) return "held on to the board";
       if (!roll[i]) return "stopped rolling";
     }
-    return n > end + LAPSE_S * HZ ? trick : null;
+    return n > end + lapse * HZ ? trick : null;
+  }
+
+  get remainingRide() {
+    return CATCH_S + RIDE_S - (this.log.vx.length - this.landed) / HZ;
   }
 
   rearJoined(i) {
