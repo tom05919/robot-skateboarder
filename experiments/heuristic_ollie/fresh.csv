@@ -1,0 +1,129 @@
+method,start,disturbed,wait_s,result,still_up,clearance_cm,airtime_ms
+code,100,False,3.06142,no tail strike before takeoff,False,10.1,488.12
+code,101,False,1.06247,did not ride away,False,15.72,176.88
+code,102,False,3.98004,did not ride away,False,12.93,168.12
+code,103,False,1.69243,ollie,False,13.46,171.25
+code,104,False,1.97624,ollie,False,15.23,174.38
+code,105,False,3.17501,did not ride away,False,13.45,176.25
+code,106,False,3.72589,fell before the cue,False,0.0,0.0
+code,107,False,1.75939,wrong rotation,False,10.35,162.5
+code,108,False,0.67098,wrong rotation,False,11.13,168.12
+code,109,False,1.0499,ollie,False,15.0,171.88
+code,110,False,3.85191,no tail strike before takeoff,False,3.78,215.62
+code,111,False,0.10619,ollie,False,15.9,183.75
+code,112,False,0.73453,no tail strike before takeoff,False,16.44,398.75
+code,113,False,0.89237,ollie,True,14.83,178.12
+code,114,False,0.28905,ollie,True,14.59,180.62
+code,115,False,3.5786,rider left the board,False,12.24,316.88
+code,116,False,2.732,ollie,True,11.61,180.0
+code,117,False,2.88665,did not ride away,False,16.37,175.0
+code,118,False,3.08538,no tail strike before takeoff,False,3.66,211.88
+code,119,False,1.98077,did not ride away,False,13.66,196.88
+code,120,False,3.13437,did not ride away,False,11.87,169.38
+code,121,False,1.06192,ollie,True,12.86,177.5
+code,122,False,0.69738,no tail strike before takeoff,False,22.85,502.5
+code,123,False,2.99845,no tail strike before takeoff,False,3.81,168.12
+code,124,False,3.76252,no tail strike before takeoff,False,0.24,31.25
+code,125,False,1.85878,ollie,False,12.65,173.12
+code,126,False,0.2514,no tail strike before takeoff,False,46.34,952.5
+code,127,False,0.94359,ollie,False,12.81,179.38
+code,128,False,3.05703,board never left the ground,False,0.0,0.0
+code,129,False,2.93441,missed catch,False,15.77,204.38
+code,130,False,0.12387,rider left the board,False,40.71,826.25
+code,131,False,2.82777,no tail strike before takeoff,False,3.16,191.88
+network,100,False,3.06142,ollie,True,19.08,263.12
+network,101,False,1.06247,ollie,True,17.99,252.5
+network,102,False,3.98004,ollie,True,18.39,255.0
+network,103,False,1.69243,ollie,True,16.52,255.62
+network,104,False,1.97624,ollie,True,18.12,252.5
+network,105,False,3.17501,ollie,True,17.37,249.38
+network,106,False,3.72589,ollie,True,17.67,246.88
+network,107,False,1.75939,ollie,True,17.98,251.88
+network,108,False,0.67098,ollie,True,19.36,265.0
+network,109,False,1.0499,ollie,True,17.21,260.0
+network,110,False,3.85191,ollie,True,18.19,260.0
+network,111,False,0.10619,ollie,True,19.03,270.0
+network,112,False,0.73453,ollie,True,19.37,261.25
+network,113,False,0.89237,ollie,True,18.05,260.0
+network,114,False,0.28905,ollie,True,18.9,261.88
+network,115,False,3.5786,ollie,True,18.92,252.5
+network,116,False,2.732,ollie,True,18.64,259.38
+network,117,False,2.88665,ollie,True,18.98,260.0
+network,118,False,3.08538,ollie,True,18.09,254.38
+network,119,False,1.98077,ollie,True,18.82,255.62
+network,120,False,3.13437,ollie,True,19.35,257.5
+network,121,False,1.06192,ollie,True,17.52,257.5
+network,122,False,0.69738,ollie,True,18.06,254.38
+network,123,False,2.99845,ollie,True,19.06,256.88
+network,124,False,3.76252,ollie,True,18.38,257.5
+network,125,False,1.85878,ollie,True,18.5,259.38
+network,126,False,0.2514,ollie,True,19.5,260.62
+network,127,False,0.94359,ollie,True,19.62,263.12
+network,128,False,3.05703,ollie,True,17.58,248.75
+network,129,False,2.93441,ollie,True,18.32,251.88
+network,130,False,0.12387,ollie,True,18.41,255.0
+network,131,False,2.82777,ollie,True,18.91,258.75
+code,132,True,1.53512,wrong rotation,False,8.6,193.12
+code,133,True,0.94046,missed catch,False,5.92,163.75
+code,134,True,2.71182,no tail strike before takeoff,False,2.73,150.0
+code,135,True,1.60037,wrong rotation,False,12.28,181.25
+code,136,True,2.61075,did not ride away,False,10.67,168.75
+code,137,True,2.98584,board never left the ground,False,0.04,20.0
+code,138,True,2.29729,no tail strike before takeoff,False,0.16,66.88
+code,139,True,1.18443,wrong rotation,False,12.67,213.12
+code,140,True,3.02431,fell before the cue,False,0.06,24.38
+code,141,True,1.44894,missed catch,False,11.54,188.75
+code,142,True,2.78713,board never left the ground,False,0.03,17.5
+code,143,True,3.92279,fell before the cue,False,0.0,0.0
+code,144,True,0.89935,did not ride away,False,9.0,174.38
+code,145,True,2.58389,no tail strike before takeoff,False,1.61,133.12
+code,146,True,3.98686,fell before the cue,False,0.0,0.0
+code,147,True,3.36696,no tail strike before takeoff,False,0.12,34.38
+code,148,True,1.81814,no tail strike before takeoff,False,25.77,635.0
+code,149,True,1.6683,no tail strike before takeoff,False,0.96,113.12
+code,150,True,3.34474,board never left the ground,False,0.04,15.62
+code,151,True,0.25371,rider left the board,False,5.82,237.5
+code,152,True,1.57128,wrong rotation,False,11.04,161.25
+code,153,True,2.29681,weak pop,False,1.06,105.62
+code,154,True,1.77941,no tail strike before takeoff,False,0.45,71.88
+code,155,True,2.65982,no tail strike before takeoff,False,0.22,48.12
+code,156,True,1.86968,no tail strike before takeoff,False,0.8,120.0
+code,157,True,1.48921,no tail strike before takeoff,False,2.81,160.0
+code,158,True,3.32028,board never left the ground,False,0.01,7.5
+code,159,True,2.37446,did not ride away,False,10.49,193.12
+code,160,True,1.12925,did not ride away,False,17.86,178.75
+code,161,True,0.77147,ollie,False,16.4,190.0
+code,162,True,0.4018,ollie,False,15.34,177.5
+code,163,True,1.27265,no tail strike before takeoff,False,11.23,799.38
+network,132,True,1.53512,ollie,True,18.35,252.5
+network,133,True,0.94046,ollie,True,18.85,261.88
+network,134,True,2.71182,ollie,True,17.67,251.88
+network,135,True,1.60037,ollie,True,17.64,253.12
+network,136,True,2.61075,ollie,True,18.26,252.5
+network,137,True,2.98584,ollie,True,17.78,260.0
+network,138,True,2.29729,ollie,True,18.46,256.88
+network,139,True,1.18443,ollie,True,17.87,258.12
+network,140,True,3.02431,missed catch,False,18.45,262.5
+network,141,True,1.44894,ollie,True,19.72,296.88
+network,142,True,2.78713,ollie,True,18.67,258.12
+network,143,True,3.92279,ollie,True,19.09,256.25
+network,144,True,0.89935,ollie,True,18.69,260.0
+network,145,True,2.58389,ollie,True,18.36,260.62
+network,146,True,3.98686,ollie,True,17.49,258.75
+network,147,True,3.36696,ollie,True,19.13,258.12
+network,148,True,1.81814,ollie,True,17.19,256.88
+network,149,True,1.6683,ollie,True,17.24,251.25
+network,150,True,3.34474,ollie,True,17.82,257.5
+network,151,True,0.25371,ollie,True,17.44,253.75
+network,152,True,1.57128,ollie,True,19.14,266.25
+network,153,True,2.29681,ollie,True,18.14,249.38
+network,154,True,1.77941,ollie,True,17.71,260.62
+network,155,True,2.65982,ollie,True,17.14,248.75
+network,156,True,1.86968,ollie,True,19.49,257.5
+network,157,True,1.48921,ollie,True,18.52,264.38
+network,158,True,3.32028,ollie,True,17.01,241.25
+network,159,True,2.37446,ollie,True,19.11,267.5
+network,160,True,1.12925,ollie,True,18.75,257.5
+network,161,True,0.77147,ollie,True,18.21,251.88
+network,162,True,0.4018,ollie,True,18.0,259.38
+network,163,True,1.27265,ollie,True,19.42,260.62

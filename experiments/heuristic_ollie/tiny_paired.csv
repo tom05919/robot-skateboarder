@@ -1,0 +1,201 @@
+method,start,disturbed,wait_s,result,still_up,clearance_cm,airtime_ms
+tiny,400,False,2.9501,no tail strike before takeoff,False,3.22,150.0
+tiny,401,False,0.78094,did not ride away,False,11.14,191.88
+tiny,402,False,1.2562,did not ride away,False,12.83,188.75
+tiny,403,False,1.93332,no tail strike before takeoff,False,0.85,105.62
+tiny,404,False,1.65782,wrong rotation,False,11.35,161.88
+tiny,405,False,0.66184,did not ride away,False,12.5,176.88
+tiny,406,False,3.75382,did not ride away,False,7.54,185.0
+tiny,407,False,2.91825,ollie,False,11.68,191.88
+tiny,408,False,3.19236,no tail strike before takeoff,False,0.92,116.88
+tiny,409,False,0.44594,weak pop,False,0.45,74.38
+tiny,410,False,2.71161,did not ride away,False,16.4,198.12
+tiny,411,False,0.11858,did not ride away,False,14.46,198.75
+tiny,412,False,0.74901,no tail strike before takeoff,False,2.77,150.0
+tiny,413,False,3.77828,missed catch,False,15.29,183.75
+tiny,414,False,1.82145,did not ride away,False,5.17,194.38
+tiny,415,False,1.09869,no tail strike before takeoff,False,2.97,139.38
+tiny,416,False,3.48219,no tail strike before takeoff,False,1.81,133.75
+tiny,417,False,0.52446,no tail strike before takeoff,False,2.31,139.38
+tiny,418,False,0.51907,weak pop,False,0.65,86.25
+tiny,419,False,0.83218,weak pop,False,3.27,241.88
+tiny,420,False,1.22975,no tail strike before takeoff,False,0.82,116.88
+tiny,421,False,2.98763,ollie,False,10.33,189.38
+tiny,422,False,1.74554,did not ride away,False,15.34,186.88
+tiny,423,False,3.2763,did not ride away,False,11.96,193.12
+tiny,424,False,0.61727,no tail strike before takeoff,False,0.81,134.38
+tiny,425,False,0.72969,no tail strike before takeoff,False,2.07,142.5
+tiny,426,False,2.30562,no tail strike before takeoff,False,0.68,73.75
+tiny,427,False,0.11797,no tail strike before takeoff,False,0.45,71.25
+tiny,428,False,2.25382,ollie,False,11.72,177.5
+tiny,429,False,2.94548,no tail strike before takeoff,False,2.02,186.25
+tiny,430,False,0.30396,rider left the board,False,9.2,266.25
+tiny,431,False,2.65493,weak pop,False,1.73,111.88
+tiny,432,False,3.71379,wrong rotation,False,6.95,178.12
+tiny,433,False,0.32387,did not ride away,False,15.3,186.88
+tiny,434,False,2.77069,no tail strike before takeoff,False,1.02,110.62
+tiny,435,False,3.96036,ollie,False,14.76,189.38
+tiny,436,False,2.80699,no tail strike before takeoff,False,2.35,155.0
+tiny,437,False,2.41955,no tail strike before takeoff,False,1.43,125.62
+tiny,438,False,0.53059,weak pop,False,4.72,210.0
+tiny,439,False,2.88655,missed catch,False,9.6,198.12
+tiny,440,False,0.57228,no tail strike before takeoff,False,3.94,167.5
+tiny,441,False,1.92861,missed catch,False,12.1,191.25
+tiny,442,False,0.58335,no tail strike before takeoff,False,4.99,160.0
+tiny,443,False,0.56396,missed catch,False,14.28,193.12
+tiny,444,False,3.70799,did not ride away,False,8.72,158.75
+tiny,445,False,3.70678,no tail strike before takeoff,False,1.18,77.5
+tiny,446,False,2.21013,no tail strike before takeoff,False,3.0,161.88
+tiny,447,False,1.1472,weak pop,False,3.08,172.5
+tiny,448,False,1.20279,no tail strike before takeoff,False,2.72,160.0
+tiny,449,False,3.86387,no tail strike before takeoff,False,4.42,150.62
+tiny,450,False,2.93484,did not ride away,False,11.73,184.38
+tiny,451,False,1.48944,did not ride away,False,11.27,181.88
+tiny,452,False,0.19294,no tail strike before takeoff,False,38.12,766.25
+tiny,453,False,2.71638,weak pop,False,2.69,155.62
+tiny,454,False,0.39963,no tail strike before takeoff,False,2.01,138.12
+tiny,455,False,2.30098,no tail strike before takeoff,False,3.81,135.0
+tiny,456,False,1.05786,did not ride away,False,14.95,188.12
+tiny,457,False,1.13986,no tail strike before takeoff,False,1.63,143.75
+tiny,458,False,0.65012,no tail strike before takeoff,False,1.96,143.12
+tiny,459,False,1.72217,wrong rotation,False,9.65,197.5
+tiny,460,False,0.42979,no tail strike before takeoff,False,3.62,165.62
+tiny,461,False,3.72749,weak pop,False,1.09,77.5
+tiny,462,False,3.64011,did not ride away,False,14.35,168.12
+tiny,463,False,2.69556,no tail strike before takeoff,False,3.03,165.62
+tiny,464,False,0.0319,no tail strike before takeoff,False,0.33,64.38
+tiny,465,False,2.68583,weak pop,False,2.2,126.25
+tiny,466,False,0.76494,weak pop,False,3.66,138.12
+tiny,467,False,1.931,ollie,True,15.06,179.38
+tiny,468,False,1.33216,did not ride away,False,15.39,206.25
+tiny,469,False,3.05428,no tail strike before takeoff,False,3.33,143.12
+tiny,470,False,3.64636,did not ride away,False,15.34,208.75
+tiny,471,False,1.12518,did not ride away,False,12.55,190.0
+tiny,472,False,3.14656,no tail strike before takeoff,False,1.31,127.5
+tiny,473,False,1.59963,wrong rotation,False,6.16,146.25
+tiny,474,False,0.66356,no tail strike before takeoff,False,2.33,138.12
+tiny,475,False,0.91941,no tail strike before takeoff,False,2.02,153.75
+tiny,476,False,2.76399,no tail strike before takeoff,False,3.83,182.5
+tiny,477,False,3.30427,weak pop,False,4.89,201.88
+tiny,478,False,1.34,did not ride away,False,14.19,173.75
+tiny,479,False,2.70103,no tail strike before takeoff,False,0.51,66.88
+tiny,480,False,3.0482,no tail strike before takeoff,False,1.96,130.0
+tiny,481,False,1.70369,no tail strike before takeoff,False,0.37,75.62
+tiny,482,False,1.03673,weak pop,False,1.7,103.75
+tiny,483,False,2.30857,weak pop,False,3.96,208.75
+tiny,484,False,3.22342,did not ride away,False,13.47,198.12
+tiny,485,False,0.8868,no tail strike before takeoff,False,0.8,103.75
+tiny,486,False,2.21378,did not ride away,False,12.88,188.75
+tiny,487,False,1.25825,no tail strike before takeoff,False,0.44,78.12
+tiny,488,False,1.79422,did not ride away,False,13.35,178.12
+tiny,489,False,0.96255,no tail strike before takeoff,False,1.18,115.62
+tiny,490,False,3.93814,no tail strike before takeoff,False,1.17,117.5
+tiny,491,False,2.56114,ollie,False,15.56,183.75
+tiny,492,False,1.25645,did not ride away,False,10.03,165.0
+tiny,493,False,3.97214,wrong rotation,False,8.26,165.62
+tiny,494,False,3.49095,did not ride away,False,16.04,191.88
+tiny,495,False,3.30336,no tail strike before takeoff,False,0.57,124.38
+tiny,496,False,0.00356,missed catch,False,13.99,196.88
+tiny,497,False,2.81566,no tail strike before takeoff,False,1.32,118.75
+tiny,498,False,0.83831,no tail strike before takeoff,False,2.21,148.75
+tiny,499,False,2.00231,no tail strike before takeoff,False,0.44,78.75
+tiny,500,True,1.69059,no tail strike before takeoff,False,2.06,133.12
+tiny,501,True,2.82163,no tail strike before takeoff,False,0.19,71.25
+tiny,502,True,1.89855,no tail strike before takeoff,False,0.3,55.62
+tiny,503,True,1.04771,ollie,False,12.41,186.88
+tiny,504,True,1.99155,no tail strike before takeoff,False,0.37,67.5
+tiny,505,True,0.50861,weak pop,False,4.32,193.75
+tiny,506,True,2.68279,board never left the ground,False,0.03,15.62
+tiny,507,True,1.21982,no tail strike before takeoff,False,1.06,101.88
+tiny,508,True,0.13758,no tail strike before takeoff,False,2.66,157.5
+tiny,509,True,3.56345,did not ride away,False,5.18,152.5
+tiny,510,True,3.52627,weak pop,False,0.76,61.25
+tiny,511,True,3.61667,no tail strike before takeoff,False,2.28,43.75
+tiny,512,True,1.98727,no tail strike before takeoff,False,2.49,139.38
+tiny,513,True,0.08436,weak pop,False,2.15,164.38
+tiny,514,True,2.18785,no tail strike before takeoff,False,0.46,74.38
+tiny,515,True,3.20655,no tail strike before takeoff,False,0.25,58.75
+tiny,516,True,0.12808,did not ride away,False,18.09,209.38
+tiny,517,True,0.89877,no tail strike before takeoff,False,0.55,108.75
+tiny,518,True,1.35244,did not ride away,False,13.69,203.12
+tiny,519,True,0.58164,wrong rotation,False,8.57,183.75
+tiny,520,True,2.32753,rider left the board,False,7.01,233.75
+tiny,521,True,2.70838,wrong rotation,False,9.61,164.38
+tiny,522,True,3.31298,weak pop,False,4.63,164.38
+tiny,523,True,2.07879,no tail strike before takeoff,False,1.07,108.75
+tiny,524,True,1.9467,board never left the ground,False,0.0,0.0
+tiny,525,True,1.89176,no tail strike before takeoff,False,0.22,43.12
+tiny,526,True,3.38735,no tail strike before takeoff,False,1.05,104.38
+tiny,527,True,3.90705,fell before the cue,False,3.8,94.38
+tiny,528,True,1.05653,did not ride away,False,12.2,194.38
+tiny,529,True,1.34332,no tail strike before takeoff,False,0.77,85.62
+tiny,530,True,3.90993,no tail strike before takeoff,False,0.1,70.0
+tiny,531,True,3.89622,board never left the ground,False,0.05,8.75
+tiny,532,True,3.10806,no tail strike before takeoff,False,0.61,77.5
+tiny,533,True,0.5781,did not ride away,False,18.49,211.88
+tiny,534,True,3.53619,weak pop,False,3.08,155.0
+tiny,535,True,2.62927,weak pop,False,4.77,149.38
+tiny,536,True,3.77237,wrong rotation,False,9.03,157.5
+tiny,537,True,2.52686,no tail strike before takeoff,False,3.39,154.38
+tiny,538,True,1.59646,no tail strike before takeoff,False,0.27,58.12
+tiny,539,True,1.08212,ollie,False,18.04,192.5
+tiny,540,True,3.23805,no tail strike before takeoff,False,1.54,113.75
+tiny,541,True,3.39642,no tail strike before takeoff,False,2.46,143.75
+tiny,542,True,0.70942,no tail strike before takeoff,False,2.79,153.75
+tiny,543,True,2.41557,board never left the ground,False,0.0,0.0
+tiny,544,True,0.26652,no tail strike before takeoff,False,1.3,111.25
+tiny,545,True,1.9869,did not ride away,False,12.79,182.5
+tiny,546,True,0.24398,no tail strike before takeoff,False,1.03,112.5
+tiny,547,True,0.31221,no tail strike before takeoff,False,4.28,169.38
+tiny,548,True,2.39863,no tail strike before takeoff,False,0.66,111.88
+tiny,549,True,1.24089,no tail strike before takeoff,False,0.25,60.0
+tiny,550,True,3.38945,no tail strike before takeoff,False,0.06,22.5
+tiny,551,True,0.34376,no tail strike before takeoff,False,3.55,172.5
+tiny,552,True,1.89212,no tail strike before takeoff,False,0.07,28.12
+tiny,553,True,2.05915,no tail strike before takeoff,False,0.4,58.75
+tiny,554,True,2.18161,no tail strike before takeoff,False,4.77,180.62
+tiny,555,True,0.54862,no tail strike before takeoff,False,1.78,131.88
+tiny,556,True,3.71872,fell before the cue,False,0.0,0.0
+tiny,557,True,3.82156,no tail strike before takeoff,False,4.87,166.88
+tiny,558,True,2.16681,did not ride away,False,5.85,180.0
+tiny,559,True,3.01342,ollie,False,9.18,191.88
+tiny,560,True,0.47144,no tail strike before takeoff,False,1.79,136.25
+tiny,561,True,0.01333,no tail strike before takeoff,False,2.64,156.25
+tiny,562,True,1.44266,wrong rotation,False,11.5,218.12
+tiny,563,True,0.47222,no tail strike before takeoff,False,0.99,98.12
+tiny,564,True,0.9355,did not ride away,False,13.69,181.88
+tiny,565,True,0.75558,no tail strike before takeoff,False,1.81,114.38
+tiny,566,True,0.66037,no tail strike before takeoff,False,0.19,47.5
+tiny,567,True,3.73872,fell before the cue,False,0.0,0.0
+tiny,568,True,3.62007,wrong rotation,False,9.42,167.5
+tiny,569,True,2.64368,wrong rotation,False,10.54,201.25
+tiny,570,True,0.71813,missed catch,False,9.88,178.75
+tiny,571,True,3.51925,wrong rotation,False,5.75,157.5
+tiny,572,True,2.89515,fell before the cue,False,0.04,20.0
+tiny,573,True,0.29739,wrong rotation,False,5.25,158.75
+tiny,574,True,3.57071,no tail strike before takeoff,False,0.31,56.25
+tiny,575,True,1.76158,no tail strike before takeoff,False,0.62,89.38
+tiny,576,True,2.34087,did not ride away,False,12.65,168.12
+tiny,577,True,3.60718,no tail strike before takeoff,False,0.29,45.0
+tiny,578,True,3.36034,no tail strike before takeoff,False,2.22,151.88
+tiny,579,True,1.96347,weak pop,False,0.65,71.88
+tiny,580,True,3.25036,missed catch,False,15.13,193.12
+tiny,581,True,0.95025,missed catch,False,16.75,218.12
+tiny,582,True,3.44393,weak pop,False,0.63,70.0
+tiny,583,True,1.58736,weak pop,False,1.7,97.5
+tiny,584,True,3.27741,weak pop,False,4.91,248.75
+tiny,585,True,2.03339,wrong rotation,False,11.25,164.38
+tiny,586,True,3.03658,did not ride away,False,15.84,193.12
+tiny,587,True,0.13276,no tail strike before takeoff,False,3.61,171.88
+tiny,588,True,1.96644,no tail strike before takeoff,False,1.57,136.25
+tiny,589,True,3.45191,board never left the ground,False,0.04,20.0
+tiny,590,True,1.12693,wrong rotation,False,10.22,159.38
+tiny,591,True,1.07161,did not ride away,False,16.02,186.88
+tiny,592,True,3.56019,no tail strike before takeoff,False,2.34,177.5
+tiny,593,True,1.19918,missed catch,False,13.45,189.38
+tiny,594,True,1.21849,missed catch,False,5.81,138.75
+tiny,595,True,1.94751,no tail strike before takeoff,False,3.12,163.12
+tiny,596,True,1.643,no tail strike before takeoff,False,0.07,22.5
+tiny,597,True,1.13408,no tail strike before takeoff,False,1.52,70.62
+tiny,598,True,2.86766,board never left the ground,False,0.21,17.5
+tiny,599,True,2.9259,no tail strike before takeoff,False,1.27,114.38

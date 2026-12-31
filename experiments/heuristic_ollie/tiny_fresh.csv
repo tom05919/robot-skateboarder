@@ -1,0 +1,65 @@
+method,start,disturbed,wait_s,result,still_up,clearance_cm,airtime_ms
+tiny,100,False,3.06142,did not ride away,False,11.15,187.5
+tiny,101,False,1.06247,did not ride away,False,14.82,195.0
+tiny,102,False,3.98004,wrong rotation,False,11.26,178.75
+tiny,103,False,1.69243,no tail strike before takeoff,False,0.85,93.12
+tiny,104,False,1.97624,no tail strike before takeoff,False,2.16,143.12
+tiny,105,False,3.17501,missed catch,False,11.22,198.75
+tiny,106,False,3.72589,weak pop,False,4.05,162.5
+tiny,107,False,1.75939,did not ride away,False,12.3,165.0
+tiny,108,False,0.67098,no tail strike before takeoff,False,4.67,169.38
+tiny,109,False,1.0499,no tail strike before takeoff,False,0.67,85.62
+tiny,110,False,3.85191,wrong rotation,False,6.87,165.0
+tiny,111,False,0.10619,weak pop,False,2.57,160.62
+tiny,112,False,0.73453,no tail strike before takeoff,False,3.09,169.38
+tiny,113,False,0.89237,did not ride away,False,7.92,176.25
+tiny,114,False,0.28905,did not ride away,False,15.24,173.75
+tiny,115,False,3.5786,ollie,True,15.56,196.88
+tiny,116,False,2.732,no tail strike before takeoff,False,2.24,145.62
+tiny,117,False,2.88665,did not ride away,False,15.15,181.25
+tiny,118,False,3.08538,wrong rotation,False,7.92,174.38
+tiny,119,False,1.98077,wrong rotation,False,7.3,188.75
+tiny,120,False,3.13437,did not ride away,False,10.7,162.5
+tiny,121,False,1.06192,no tail strike before takeoff,False,0.33,70.0
+tiny,122,False,0.69738,no tail strike before takeoff,False,1.16,111.25
+tiny,123,False,2.99845,no tail strike before takeoff,False,1.37,120.0
+tiny,124,False,3.76252,did not ride away,False,8.8,185.62
+tiny,125,False,1.85878,wrong rotation,False,7.52,158.75
+tiny,126,False,0.2514,no tail strike before takeoff,False,3.63,153.75
+tiny,127,False,0.94359,no tail strike before takeoff,False,1.18,120.62
+tiny,128,False,3.05703,did not ride away,False,11.92,191.88
+tiny,129,False,2.93441,no tail strike before takeoff,False,2.46,174.38
+tiny,130,False,0.12387,wrong rotation,False,10.92,163.75
+tiny,131,False,2.82777,wrong rotation,False,8.75,196.88
+tiny,132,True,1.53512,no tail strike before takeoff,False,3.67,170.62
+tiny,133,True,0.94046,no tail strike before takeoff,False,0.25,58.75
+tiny,134,True,2.71182,no tail strike before takeoff,False,2.33,142.5
+tiny,135,True,1.60037,did not ride away,False,13.49,174.38
+tiny,136,True,2.61075,no tail strike before takeoff,False,1.17,114.38
+tiny,137,True,2.98584,board never left the ground,False,0.0,0.0
+tiny,138,True,2.29729,no tail strike before takeoff,False,0.23,48.12
+tiny,139,True,1.18443,no tail strike before takeoff,False,1.13,98.12
+tiny,140,True,3.02431,weak pop,False,0.66,85.0
+tiny,141,True,1.44894,did not ride away,False,17.18,180.62
+tiny,142,True,2.78713,board never left the ground,False,0.04,12.5
+tiny,143,True,3.92279,fell before the cue,False,0.55,60.0
+tiny,144,True,0.89935,did not ride away,False,8.05,155.0
+tiny,145,True,2.58389,no tail strike before takeoff,False,0.42,84.38
+tiny,146,True,3.98686,fell before the cue,False,0.0,0.0
+tiny,147,True,3.36696,board never left the ground,False,0.0,0.0
+tiny,148,True,1.81814,no tail strike before takeoff,False,0.12,43.12
+tiny,149,True,1.6683,no tail strike before takeoff,False,0.09,43.75
+tiny,150,True,3.34474,no tail strike before takeoff,False,16.92,466.25
+tiny,151,True,0.25371,weak pop,False,1.34,101.88
+tiny,152,True,1.57128,weak pop,False,0.5,40.0
+tiny,153,True,2.29681,missed catch,False,5.55,198.75
+tiny,154,True,1.77941,no tail strike before takeoff,False,2.23,142.5
+tiny,155,True,2.65982,no tail strike before takeoff,False,2.52,121.25
+tiny,156,True,1.86968,missed catch,False,15.56,198.12
+tiny,157,True,1.48921,no tail strike before takeoff,False,0.1,39.38
+tiny,158,True,3.32028,no tail strike before takeoff,False,0.62,77.5
+tiny,159,True,2.37446,did not ride away,False,10.56,176.88
+tiny,160,True,1.12925,did not ride away,False,17.3,191.25
+tiny,161,True,0.77147,did not ride away,False,14.53,195.62
+tiny,162,True,0.4018,did not ride away,False,14.69,171.88
+tiny,163,True,1.27265,no tail strike before takeoff,False,2.88,149.38

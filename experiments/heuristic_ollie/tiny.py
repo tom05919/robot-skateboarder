@@ -1,0 +1,12 @@
+import numpy as n
+d=n.frombuffer(rb"""2Y\~;G1GB~8FLLGGoNvLKLG)JvLKL>JWRSO2_*IIQ=QJPGPD6#RPWOOPEXSY{aQI[QO\TM[POOOVQ[OOOOOOOOPOOOOOPZ6UOISYNORA[GPOOJQ:TLOKQPOOPKQOOOOHR8IKZ<B8B@Z;ARDB9JJ[;B7A?[;BRD@8JI[9B6A?]9BQD?7KH`5B3@?a8CPD>7LH`4B3?>c6COC<6LGa1B1>>c6COD;7LGa2B1>=e6DND:7MFa2C0==e5DNC97KFb2A1=>d5CNC<5JFc5A2==b6CNB@5HFd8A3=>`6BNBD@FGEI@6=?N;AeAH@DGGL?7=>L;@eAL>FHGI?7>?L=AfAH8HJGE>G?=BLAfBC%S;{2?K@>BOIfB:!X:z1?JA>BOJdD@%V:y4HIA?BOIdGG(V:w6I3@AV?JcIO+X8s1G!@Cq2IcHG*V7u2E%@Er1JaFF.W>o2C)@Gq2IbD?,W>p1C(BDt2HbBB1KEq2C)BCx1FaAD4KEf;?.A@v2?b>F2JEf=>7A=y4>a<I5IEb>??B<`<?_?H8JG`@@@B<V>?\CF;II\BAAC<M@BYGD<IJ\BB?C=H@CWJC;IJ\AB>C=L?DVHC:IJ[?B;C>Q=BUGB""",'b')-79.
+def ollie(q,v,w,g,t):
+ y=(d[:29]+3)/50
+ if 45<=t<77:
+  y[:15]=(d[t*15-546:t*15-531]+11)/21
+  y[16],y[23],y[12]=y[12],-y[12],0
+ else:
+  x=n.r_[-g[1],g[0],q[:15],w/6,v[:15]/6]
+  if t>85:x[1]+=.04*w[1]-.3*(g[0]+q[[0,3,4,6,9,10]].sum()/2-.0268)
+  y[:15]-=d[29:59].reshape(15,2)@(d[59:129].reshape(2,35)@x-[7.44392, 1.58246])/484
+ return y
