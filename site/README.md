@@ -46,7 +46,8 @@ link.click()
 
 ```sh
 npx vite build --outDir ~/personal_website/tre-flip --emptyOutDir
-git -C ~/personal_website checkout tre-flip/licenses.txt   # The build empties the folder.
 ```
+
+The build includes [licenses.txt](public/licenses.txt), which holds the notices for the robot model, MuJoCo, mjlab, three.js and the fonts. Add to it when the site uses something new.
 
 The owner confirmed permission to show the April board artwork on 2026-12-30, when asked about the video, and approved publishing the site with it.

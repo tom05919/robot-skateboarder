@@ -22,7 +22,7 @@ python3.12 -m venv .venv
 .venv/bin/python -m src.g1
 ```
 
-The last command downloads the G1 model (about 20 MB) from mjlab into `assets/g1/`. The trained policy is `runs/m4/ollie_policy.npz`. Git ignores it, so copy it over or train your own.
+The last command downloads the G1 model (about 20 MB) from mjlab into `assets/g1/`. The robot is Unitree's, and [its license](site/public/licenses.txt) covers the copies of its shapes in `site/public/data/`. The trained policy is `runs/m4/ollie_policy.npz`. Git ignores it, so copy it over or train your own.
 
 | Command | What it does |
 | --- | --- |
