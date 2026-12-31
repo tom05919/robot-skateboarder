@@ -6,3 +6,6 @@ assets/g1/
 site/node_modules/
 site/dist/
 site/.cache/
+video/data/
+video/out/
+video/.vite/
