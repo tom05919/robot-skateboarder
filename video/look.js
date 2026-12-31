@@ -5,6 +5,9 @@ import { sky } from "@site/spot.js";
 import { Picture, Riders } from "@site/stage.js";
 import { flight } from "@site/stairs.js";
 
+// How many times larger than the film to draw, before shrinking it. Smooths every edge.
+export const FINE = +(new URLSearchParams(location.search).get("fine") ?? 1);
+
 export const COLORS = { paper: "#f8f7f1", ink: "#141515", blue: "#204efa" };
 
 export class Night {
@@ -24,6 +27,11 @@ export class Night {
     this.flash.shadow.camera.far = 30;
     this.flash.shadow.mapSize.set(4096, 4096);
     this.lens = new EquidistantLens();
+    // The website keeps this small enough for a phone. A film can take its time.
+    const { target } = this.lens, size = target.setSize.bind(target);
+    target.texture.generateMipmaps = true;
+    target.texture.minFilter = THREE.LinearMipmapLinearFilter;
+    target.setSize = () => size(FINE > 1 ? 2560 : 1024, FINE > 1 ? 2560 : 1024);
     const concrete = p.spot.concrete;
     concrete.map = concrete.map.clone();
     concrete.map.wrapS = THREE.RepeatWrapping;
@@ -56,7 +64,7 @@ export class Night {
   }
 
   // Put `poses` on screen beside `stairs` steps, and point the camera.
-  shoot({ poses, stairs = 0, camera, target, fov = 40, fisheye = false, flash = 10, board = 1, scale = 1, roll = 0, open = false }) {
+  shoot({ poses, stairs = 0, camera, target, fov = 40, fisheye = false, flash = 10, board = 1, roll = 0, open = false }) {
     const { picture: p, riders } = this;
     this.steps.forEach((s, i) => (s.visible = !open && i + 1 === stairs));
     this.open.visible = open;
@@ -75,8 +83,8 @@ export class Night {
     const away = Math.hypot(...camera.map((x, i) => x - target[i]));
     this.flash.position.copy(p.camera.position).add(new THREE.Vector3(-.18, 0, .32 + .75 * Math.max(0, away - .9)));
     this.flash.target.position.set(target[0], target[1], target[2] + .15);
-    this.flash.intensity = flash * Math.max(1, away) ** this.flash.decay;  // As bright on the rider from far away.
-    p.draw(scale);
+    this.flash.intensity = .62 * flash * Math.max(1, away) ** this.flash.decay;  // As bright on the rider from far away.
+    p.draw(FINE);
   }
 }
 
@@ -97,7 +105,7 @@ export class Sketch {
     this.ghosts.paints.forEach((m) => (m.opacity = .42));
   }
 
-  shoot({ ghosts, real, camera, target, fov, scale = 1 }) {
+  shoot({ ghosts, real, camera, target, fov }) {
     const { picture: p } = this;
     ghosts.forEach((q, i) => this.ghosts.place(i, q));
     for (const m of this.ghosts.meshes) m.count = ghosts.length;
@@ -107,6 +115,6 @@ export class Sketch {
     p.camera.position.set(...camera);
     p.camera.lookAt(...target);
     p.light([target[0], target[1]]);
-    p.draw(scale);
+    p.draw(FINE);
   }
 }

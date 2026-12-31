@@ -3,6 +3,7 @@
   PYTHONPATH=. python video/record.py scout POLICY.pt TRICK SEEDS     # What happens in each attempt, to pick from. TRICK counts from 0.
   PYTHONPATH=. python video/record.py save                            # Write everything in CLIPS to video/data. Needs torch and MuJoCo 4.2.
   PYTHONPATH=. python video/record.py crowd 784 8000 [WORKERS]        # That many different tre flips down three stairs, from start 8000 on.
+  PYTHONPATH=. python video/record.py part 98 8000 [WORKERS]          # The same, for several jobs at once. Then `join` them.
   PYTHONPATH=. python video/record.py arrange                         # Place an already recorded crowd again, after changing SHOT.
 
 Nothing is staged. Each clip is one attempt from its recorded start, run by a saved policy and judged by src.events."""
@@ -183,7 +184,7 @@ def imagined(policy, last, trick, seed, clip):
 
 
 if __name__ == "__main__":
-    workers = int(sys.argv[4]) if sys.argv[1] == "crowd" and len(sys.argv) > 4 else 5
+    workers = int(sys.argv[4]) if sys.argv[1] in ("crowd", "part") and len(sys.argv) > 4 else 5
     with ProcessPoolExecutor(workers) as pool:
         if sys.argv[1] == "scout":
             path, trick, seeds = sys.argv[2], int(sys.argv[3]), sys.argv[4]
@@ -193,9 +194,19 @@ if __name__ == "__main__":
             facts = json.loads((OUT / "crowd.json").read_text())
             q = np.fromfile(OUT / "crowd.bin", np.int16).reshape(facts["count"], facts["frames"], facts["width"])
             (OUT / "crowd.json").write_text(json.dumps(facts | SHOT | {"who": arrange(q)}))
-        elif sys.argv[1] == "crowd":
+        elif sys.argv[1] == "part":
             n, first = int(sys.argv[2]), int(sys.argv[3])
-            rows = list(pool.map(crowd, range(first, first + n)))
+            q, won, pop = zip(*pool.map(crowd, range(first, first + n)))
+            np.savez(OUT / f"part_{first}.npz", q=np.stack(q), won=won, pop=pop)
+            print(f"{sum(won)} of {n} landed")
+        elif sys.argv[1] in ("crowd", "join"):
+            if sys.argv[1] == "join":
+                parts = [np.load(p) for p in sorted(OUT.glob("part_*.npz"))]
+                rows = [(q, bool(w), float(p)) for x in parts for q, w, p in zip(x["q"], x["won"], x["pop"])]
+                n = len(rows)
+            else:
+                n, first = int(sys.argv[2]), int(sys.argv[3])
+                rows = list(pool.map(crowd, range(first, first + n)))
             assert max(abs(q).max() for q, _, _ in rows) < 32767
             (OUT / "crowd.bin").write_bytes(np.stack([q for q, _, _ in rows]).tobytes())
             facts = dict(SHOT, who=arrange(np.stack([q for q, _, _ in rows])), count=n, frames=len(rows[0][0]), width=rows[0][0].shape[1], rate=100, range=RANGE, landed=sum(w for _, w, _ in rows), pops=[round(p, 3) for _, _, p in rows])

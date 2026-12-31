@@ -8,17 +8,18 @@ const ask = new URLSearchParams(location.search), W = +(ask.get("w") ?? 1920), H
 const [scene, paper, film] = ["scene", "paper", "film"].map((id) => document.getElementById(id));
 for (const c of [scene, paper, film]) Object.assign(c.style, { width: `${W}px`, height: `${H}px` });
 Object.assign(film, { width: W, height: H });
-const x = film.getContext("2d"), unit = H / 1080;
+const x = Object.assign(film.getContext("2d"), { imageSmoothingQuality: "high" }), unit = H / 1080;
 
 const font = (size, weight = 700, stretch = 100) => ((x.font = `${weight} ${size * unit}px "Anybody Variable"`), (x.fontStretch = "normal"), (x.fontVariationSettings = `"wdth" ${stretch}`), (x.letterSpacing = `${-.02 * size * unit}px`));
 
-function caption(lines, dark, t, seconds) {
+function caption(lines, dark, t, shaded) {
   if (!lines?.length) return;
   lines = [lines].flat();
   x.save();
   if (!dark) {  // A little shade, so words never sit on something white.
     const shade = x.createLinearGradient(0, H * .66, 0, H);
     shade.addColorStop(0, "rgba(6, 12, 34, 0)"), shade.addColorStop(1, "rgba(6, 12, 34, .62)");
+    x.globalAlpha = Math.min(1, shaded / .25);
     x.fillStyle = shade, x.fillRect(0, H * .66, W, H * .34);
   }
   x.globalAlpha = Math.min(1, t / .12);
@@ -119,7 +120,7 @@ function draw(shot, t) {
     x.textAlign = "left";
   }
   const said = shot.say?.findLast(([from]) => t >= from);
-  if (shot.say ? said : shot.caption) caption(said ? said[1] : shot.caption, shot.dark, said ? t - said[0] : t, shot.seconds);
+  if (shot.say ? said : shot.caption) caption(said ? said[1] : shot.caption, shot.dark, said ? t - said[0] : t, said ? t - shot.say[0][0] : 1);
   shot.over?.(t, x, view);
 }
 
