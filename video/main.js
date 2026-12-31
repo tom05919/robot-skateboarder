@@ -1,7 +1,7 @@
 import "@fontsource-variable/anybody/standard.css";
 import * as THREE from "three";
 import { loadShapes } from "@site/stage.js";
-import { loadClips } from "./clips.js";
+import { loadClips, loadCrowd } from "./clips.js";
 import { build, COLORS } from "./shots.js";
 
 const ask = new URLSearchParams(location.search), W = +(ask.get("w") ?? 1920), H = +(ask.get("h") ?? 1080), FPS = +(ask.get("fps") ?? 60);
@@ -95,7 +95,7 @@ function draw(shot, t) {
   shot.draw(t);
   x.fillStyle = COLORS.paper;
   x.fillRect(0, 0, W, H);
-  if (!shot.card) x.drawImage(shot.paper ? paper : scene, 0, 0, W, H);
+  x.drawImage(shot.paper ? paper : scene, 0, 0, W, H);
   if (shot.title) {
     x.fillStyle = `rgba(6, 12, 34, ${.42 * Math.min(1, t / .15)})`;
     x.fillRect(0, 0, W, H);
@@ -118,22 +118,6 @@ function draw(shot, t) {
     });
     x.textAlign = "left";
   }
-  if (shot.card) {
-    x.fillStyle = COLORS.blue;
-    x.save();
-    x.translate(W / 2 - 32 * 3.4 * unit, H * .3);
-    x.scale(3.4 * unit, 3.4 * unit);
-    x.fill(new Path2D("M2 31l17 1L52 7l11-1-3 9-36 26H10zM3 24l23-9-11 9zm17-11L43 2l-9 9z"));
-    for (const [a, b] of [[28, 45], [54, 26]]) x.beginPath(), x.arc(a, b, 5.5, 0, 7), x.fill();
-    x.restore();
-    x.fillStyle = COLORS.ink;
-    x.textAlign = "center";
-    font(112);
-    x.fillText("Project Tre Flip", W / 2, H * .62);
-    font(40, 500);
-    x.fillText("Everything here is a simulation. Skate it in your browser.", W / 2, H * .71);
-    x.textAlign = "left";
-  }
   const said = shot.say?.findLast(([from]) => t >= from);
   if (shot.say ? said : shot.caption) caption(said ? said[1] : shot.caption, shot.dark, said ? t - said[0] : t, shot.seconds);
   shot.over?.(t, x, view);
@@ -147,7 +131,7 @@ const send = async (name, extra = "") => {
 try {
   await Promise.all([loadShapes("/site/"), loadClips(), document.fonts.load('700 60px "Anybody Variable"')]);
   tree = (await fetch("/site/shapes.json").then((r) => r.json())).tree;
-  const shots = build(scene, paper, W, H);
+  const shots = build(scene, paper, W, H, await loadCrowd());
   if (ask.get("still")) {
     for (const item of ask.get("still").split(",")) {
       const [name, at] = item.split("@"), shot = shots.find((s) => s.name === name), t = at ? +at : shot.seconds / 2;
@@ -158,7 +142,7 @@ try {
   if (ask.get("film")) {
     const only = ask.get("film") === "all" ? shots : shots.filter((s) => ask.get("film").split(",").includes(s.name));
     let begin = 0;
-    const plan = only.map((s) => {  // Which moment of the attempt is on screen, 200 times a second, for the sound.
+    const plan = only.map((s) => {  // Which moment of the attempt is on screen, 200 times a second, so that a cut can follow it.
       const at = begin;
       begin += s.seconds;
       return { name: s.name, start: at, seconds: s.seconds, clip: s.clip, title: s.title, times: s.time ? Array.from({ length: Math.ceil(s.seconds * 200) + 1 }, (_, i) => s.time(i / 200)) : null };

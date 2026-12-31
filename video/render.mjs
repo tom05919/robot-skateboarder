@@ -1,7 +1,7 @@
 // Draw the film in a separate headless Chrome, at exact times.
 //   node video/render.mjs still "open@1.9,slam1@0.8" [w] [h]          Single frames, to video/out.
-//   node video/render.mjs film all [w] [h] [fps] [name] [pages]       Every frame, then `python video/sound.py name` adds the sound.
-import { spawn } from "node:child_process";
+//   node video/render.mjs film all [w] [h] [fps] [name] [pages]       The whole film, to video/out/name.mp4. No sound.
+import { execFileSync, spawn } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
 import path from "node:path";
@@ -35,5 +35,9 @@ clearTimeout(limit);
 for (const { chrome } of open) chrome.kill();
 await Promise.all([...open.map((o) => o.gone), server.close()]);
 for (const { profile } of open) fs.rmSync(profile, { recursive: true, force: true, maxRetries: 10, retryDelay: 200 });
+if (mode === "film" && !code) {
+  const ffmpeg = execFileSync(path.join(here, "../.venv/bin/python"), ["-c", "import imageio_ffmpeg as f; print(f.get_ffmpeg_exe())"]).toString().trim();
+  execFileSync(ffmpeg, ["-v", "error", "-y", "-framerate", fps, "-i", path.join(frames, "%05d.jpg"), "-c:v", "libx264", "-preset", "medium", "-crf", "17", "-pix_fmt", "yuv420p", "-movflags", "+faststart", path.join(out, `${name}.mp4`)]);
+}
 if (mode === "film" && !code) console.log(`${fs.readdirSync(frames).length} frames in ${((Date.now() - begun) / 1000).toFixed(0)} s`);
 process.exit(code);

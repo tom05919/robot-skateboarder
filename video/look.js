@@ -31,24 +31,40 @@ export class Night {
     // Narrow, and moved toward the school, so that a camera on the ground can sit right beside the steps.
     this.steps = [1, 2, 3].map((n) => Object.assign(flight(n, concrete, 26, 1.6), { visible: false }));
     for (const s of this.steps) s.position.y = 1.12, p.scene.add(s);
+    // For the crowd: one very wide set of steps in an open yard, with the school far behind.
+    this.open = new THREE.Group();
+    const yard = p.spot.group.children[0].children[0].material, map = yard.map.clone(), long = concrete.clone();
+    map.repeat.multiplyScalar(180 / 26);
+    long.map = concrete.map.clone();
+    long.map.repeat.set(18, 40);
+    long.map.wrapT = THREE.RepeatWrapping;
+    const ground = new THREE.Mesh(new THREE.PlaneGeometry(180, 180), new THREE.MeshStandardMaterial({ map, roughness: .97 })), wide = flight(3, long, 60, 60);
+    ground.receiveShadow = true;
+    ground.position.y = wide.position.y = 50;
+    this.flood = new THREE.DirectionalLight(0xfff6e6, 3.1);  // One flash cannot reach the back row. High, so the treads are bright and the risers dark.
+    this.flood.position.set(-7, 2, 22);
+    this.flood.target.position.set(-1, 12, 0);
+    this.flood.castShadow = true;
+    this.flood.shadow.mapSize.set(8192, 8192);
+    Object.assign(this.flood.shadow.camera, { left: -26, right: 26, top: 26, bottom: -26, near: 1, far: 60 });
+    this.flood.shadow.normalBias = .02;
+    this.open.add(this.flood.target);
+    this.open.add(ground, wide, this.flood);
+    p.scene.add(this.open);
     this.riders = new Riders(p.scene, riders);
     this.riders.boardPaints[9].color.set(0xffffff);
   }
 
-  // Steps wide enough for a crowd. Any other shot puts the narrow ones back.
-  wide() {
-    this.broad = true;
-  }
-
   // Put `poses` on screen beside `stairs` steps, and point the camera.
-  shoot({ poses, stairs = 0, camera, target, fov = 40, fisheye = false, flash = 10, board = 1, scale = 1, roll = 0 }) {
+  shoot({ poses, stairs = 0, camera, target, fov = 40, fisheye = false, flash = 10, board = 1, scale = 1, roll = 0, open = false }) {
     const { picture: p, riders } = this;
-    this.steps.forEach((s, i) => ((s.visible = i + 1 === stairs), (s.scale.y = this.broad ? 9 : 1), (s.position.y = this.broad ? 8 : 1.12)));
-    this.broad = false;
+    this.steps.forEach((s, i) => (s.visible = !open && i + 1 === stairs));
+    this.open.visible = open;
     poses.forEach((q, i) => riders.place(i, q));
     for (const m of riders.meshes) m.count = poses.length;
     riders.boards(board);
     p.spot.follow(camera[0]);
+    p.spot.group.position.y = open ? 82 : 0;
     p.lens = fisheye ? this.lens : null;
     p.camera.fov = fov;
     p.camera.up.set(0, Math.sin(roll), Math.cos(roll));

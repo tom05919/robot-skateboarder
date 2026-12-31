@@ -1,7 +1,9 @@
-"""Record attempts finely enough for slow motion: every pose 400 times a second, plus when things touched, for the sound.
+"""Record attempts finely enough for slow motion, with every pose 400 times a second.
 
   PYTHONPATH=. python video/record.py scout POLICY.pt TRICK SEEDS     # What happens in each attempt, to pick from. TRICK counts from 0.
   PYTHONPATH=. python video/record.py save                            # Write everything in CLIPS to video/data. Needs torch and MuJoCo 4.2.
+  PYTHONPATH=. python video/record.py crowd 784 8000 [WORKERS]        # That many different tre flips down three stairs, from start 8000 on.
+  PYTHONPATH=. python video/record.py arrange                         # Place an already recorded crowd again, after changing SHOT.
 
 Nothing is staged. Each clip is one attempt from its recorded start, run by a saved policy and judged by src.events."""
 
@@ -14,7 +16,7 @@ import mujoco as mj
 import numpy as np
 import torch
 
-from src.events import debounce, flight, intervals, score
+from src.events import flight
 from src.ride import HZ, SUBSTEPS
 from src.stairs import LANE
 from src.train import evaluate as E
@@ -23,6 +25,7 @@ from src.train.ref import stairs
 from src.train.sim import NOMINAL, vary
 
 OUT, EVERY = Path("video/data"), 4  # Physics steps per stored pose.
+RANGE = 24.  # Metres or radians that 16 bits cover in the crowd.
 FINAL, SCRATCH = "runs/m6/final/policy.pt", "runs/m5/tre_scratch/policy_{:06d}.pt"
 
 # name: (policy, trick, seed, seconds before the pop or the end, seconds after)
@@ -90,17 +93,61 @@ def one(item):
     air, n = flight(t), int(round(q[0, 1] / LANE))
     pop = before if air is None else float(t.time_s[air[0]])
     a0, a1 = max(0, int((pop - before) * HZ)), min(len(t), int((pop + after) * HZ))
-    q, cut = q[a0 // EVERY:a1 // EVERY].copy(), t[a0:a1]
+    q = q[a0 // EVERY:a1 // EVERY].copy()
     q[:, [1, 14]] -= LANE * n
     edge = 0. if n else float(q[0, 0])
     q[:, [0, 13]] -= edge
-    at = lambda flag, blip=.004: [round(float(cut.time_s[i] - cut.time_s[0]), 4) for i, _ in intervals(debounce(flag, cut.time_s, gap=.03, blip=blip)) if i > 0]
     facts = dict(frames=len(q), width=q.shape[1], rate=HZ // EVERY, stairs=n, result=r["result"], won=bool(r["won"]), pop=pop - a0 / HZ,
-                 land=float(t.time_s[min(air[1], len(t) - 1)]) - a0 / HZ if air is not None else None, fell=None if r["fell_at"] == np.inf else r["fell_at"] - a0 / HZ,
-                 tail=at(cut.tail_ground, 0), wheels=at(cut.wheels), deck=at(cut.deck_ground), body=at(cut.body_ground | cut.foot_ground), front=at(cut.front_foot), rear=at(cut.rear_foot),
-                 speed=[round(float(x), 2) for x in cut.vx_m_s[::32]], rolling=[int(x) for x in cut.wheels[::32]])
+                 land=float(t.time_s[min(air[1], len(t) - 1)]) - a0 / HZ if air is not None else None, fell=None if r["fell_at"] == np.inf else r["fell_at"] - a0 / HZ)
     (OUT / f"{name}.bin").write_bytes(q.astype(np.float32).tobytes())
     return name, facts
+
+
+def crowd(seed):
+    """One rider of the crowd: a whole attempt at 100 Hz in 16 bits, and whether it landed."""
+    r, a, t = judged(FINAL, 7, seed)
+    q = poses(FINAL, 7, seed, len(t) / HZ)[::4]
+    q[:, [1, 14]] -= LANE * round(q[0, 1] / LANE)
+    q[:, [8, 9, 11, 12]] = (q[:, [8, 9, 11, 12]] + np.pi) % (2 * np.pi) - np.pi  # Wheels turn many times.
+    return np.round(q / RANGE * 32767).astype(np.int16), bool(r["won"]), float(t.time_s[flight(t)[0]]) if flight(t) is not None else 0.
+
+
+# The crowd shot. Riders in a row cross the edge together, `gap` seconds behind the row in front, `apart` metres from each other.
+SHOT = dict(shown=784, rows=10, gap=.42, apart=1.5, begin=4., pace=.55, seconds=4.4)
+
+
+def arrange(q):
+    """Who stands where, so that nobody rolls through anybody. They were simulated apart, and some fall in the path of those behind."""
+    n, rows, step = SHOT["shown"], SHOT["rows"], SHOT["seconds"] / 24
+    rng, who = np.random.default_rng(0), np.arange(SHOT["shown"]) % len(q)
+    row, column = np.arange(n) % rows, np.arange(n) // rows
+    when = SHOT["begin"] + SHOT["pace"] * step * np.arange(25) - SHOT["gap"] * row[:, None] + .04 * np.sin(column * 9.1 + row * 4)[:, None]
+    frame = np.clip((when * 100).round().astype(int), 0, q.shape[1] - 1)
+    spots = q[:, :, [[0, 1], [13, 14]]].astype(float) / 32767 * RANGE  # Board and body, seen from above.
+    # Everyone who could ever meet: the same column or the next one, up to three rows apart.
+    a, b = np.array([(i, j) for i in range(n) for j in range(i + 1, min(n, i + 2 * rows)) if column[j] - column[i] <= 1 and abs(row[j] - row[i]) <= 3]).T
+
+    def close(pairs, who):
+        i, j = a[pairs], b[pairs]
+        at = lambda s: spots[who[s][:, None], frame[s]] + np.stack((np.zeros(len(s)), column[s] * SHOT["apart"]), -1)[:, None, None]
+        x, y = at(i), at(j)
+        return np.linalg.norm(x[:, :, :, None] - y[:, :, None], axis=-1).min((1, 2, 3)) < .82  # A board is 0.81 m long.
+    everyone = np.arange(len(a))
+    bad = close(everyone, who)
+    first = int(bad.sum())
+    touching = [np.flatnonzero((a == i) | (b == i)) for i in range(n)]
+    for _ in range(40000):
+        if not bad.any():
+            break
+        p = rng.choice(np.flatnonzero(bad))
+        i, j = rng.choice([a[p], b[p]]), rng.integers(n)
+        new, near = who.copy(), np.union1d(touching[i], touching[j])
+        new[[i, j]] = who[[j, i]]
+        now = close(near, new)
+        if now.sum() <= bad[near].sum():
+            who, bad[near] = new, now
+    print(f"pairs that would touch: {first} at first, {int(bad.sum())} after swapping riders")
+    return who.tolist()
 
 
 def imagined(policy, last, trick, seed, clip):
@@ -136,14 +183,27 @@ def imagined(policy, last, trick, seed, clip):
 
 
 if __name__ == "__main__":
-    with ProcessPoolExecutor(3 if sys.argv[1] == 'scout' else 5) as pool:
+    workers = int(sys.argv[4]) if sys.argv[1] == "crowd" and len(sys.argv) > 4 else 5
+    with ProcessPoolExecutor(workers) as pool:
         if sys.argv[1] == "scout":
             path, trick, seeds = sys.argv[2], int(sys.argv[3]), sys.argv[4]
             a, b = map(int, seeds.split("-"))
             print("\n".join(pool.map(scout, [(path, trick, s) for s in range(a, b)])))
+        elif sys.argv[1] == "arrange":
+            facts = json.loads((OUT / "crowd.json").read_text())
+            q = np.fromfile(OUT / "crowd.bin", np.int16).reshape(facts["count"], facts["frames"], facts["width"])
+            (OUT / "crowd.json").write_text(json.dumps(facts | SHOT | {"who": arrange(q)}))
+        elif sys.argv[1] == "crowd":
+            n, first = int(sys.argv[2]), int(sys.argv[3])
+            rows = list(pool.map(crowd, range(first, first + n)))
+            assert max(abs(q).max() for q, _, _ in rows) < 32767
+            (OUT / "crowd.bin").write_bytes(np.stack([q for q, _, _ in rows]).tobytes())
+            facts = dict(SHOT, who=arrange(np.stack([q for q, _, _ in rows])), count=n, frames=len(rows[0][0]), width=rows[0][0].shape[1], rate=100, range=RANGE, landed=sum(w for _, w, _ in rows), pops=[round(p, 3) for _, _, p in rows])
+            (OUT / "crowd.json").write_text(json.dumps(facts))
+            print(f"{facts['landed']} of {n} landed, pops at {min(facts['pops']):.2f} to {max(facts['pops']):.2f} s, {(OUT / 'crowd.bin').stat().st_size / 1e6:.0f} MB")
         else:
             facts = dict(pool.map(one, CLIPS.items()))
             facts["imagined"] = imagined(FINAL, "runs/m6/down_k/last.pt", *CLIPS["ender"][1:3], facts["ender"])
             (OUT / "clips.json").write_text(json.dumps(facts))
             for k, f in facts.items():
-                k != "imagined" and print(f"{k:12} {f['result']:28} {f['frames'] / f['rate']:.1f} s, pop {f['pop']:.2f}, tail {f['tail'][:3]}, body down {f['body'][:2]}")
+                k != "imagined" and print(f"{k:12} {f['result']:28} {f['frames'] / f['rate']:.1f} s, pop {f['pop']:.2f}")
