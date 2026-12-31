@@ -16,4 +16,6 @@ node video/render.mjs film all 1920 1080 60 final    # The whole film, to video/
 
 **The finished cut** is `video/out/final.mp4`, 47.8 seconds, 1080p at 60 frames a second, drawn on 2026-12-30. Its crowd is 784 different tre flips down three stairs from starts 8000 to 8783, and 715 of them landed. That is 91%, a little under the 94 of 100 in the official test, which the last caption quotes.
 
-**Before posting:** clear the rights to the April board graphic. Check the "first humanoid tre flip" claim again if a caption uses it.
+The owner confirmed on 2026-12-30 that they have permission to show the April board graphic.
+
+**Before posting:** check the "first humanoid tre flip" claim again if a caption uses it.
